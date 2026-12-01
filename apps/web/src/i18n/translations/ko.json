@@ -12030,7 +12030,6 @@
   "12abd0fe135419bc": "자동 풀 기본 브랜치 현재 체크아웃 빨리 감기 업스트림",
   "a22700a2aa679898": "기본 병합 방법",
   "c4548ce84893201b": "풀 리퀘스트 병합 스쿼시 리베이스 마지막 선택",
-  "f6c5ffe0b40ce8e2": "linear jira 이슈 트래커 팀 api 키 연결 바인딩 프로젝트",
   "a4380762611c94e4": "소스 제어",
   "2f251b69a6c324f3": "Git fetch 간격",
   "deed4a583dfa2c44": "자동 원격 브랜치 새로 고침 백그라운드 자격 증명 보안 키 초 끔",
@@ -13226,5 +13225,8 @@
   "deb9699e8473ce36": "Thread: Scroll to End",
   "3ec78f37cc6ec0d3": "Thread: Mark Unread",
   "62534005d8b4e892": "Thread: Rename",
-  "0f026a6fd0a46a63": "activity tools commands groups expand collapse verbose trace reasoning worked compact output"
+  "0f026a6fd0a46a63": "activity tools commands groups expand collapse verbose trace reasoning worked compact output",
+  "055fba1124598c01": "Fetch GitHub issues in the Issues list. Pull requests and directly opened issue links are unaffected.",
+  "dda7b09e2c8adbf7": "github linear jira issues tracker team api key connect bind project disable fetch",
+  "d0736cbb08e4e627": "GitHub Issues"
 }
