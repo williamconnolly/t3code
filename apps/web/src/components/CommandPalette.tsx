@@ -1,3 +1,4 @@
+import { dispatchMenuAction } from "../shortcuts/dispatcher";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -1886,6 +1887,20 @@ function OpenCommandPaletteDialog(props: {
       shortcutCommand: direction === "back" ? "navigation.back" : "navigation.forward",
       run: async () => {
         navigateHistory(direction);
+      },
+    });
+  }
+
+  if (pathname !== "/welcome" && !/^\/settings(\/|$)/.test(pathname)) {
+    actionItems.push({
+      kind: "action",
+      value: "action:focus-thread-search",
+      title: gt("Focus thread search"),
+      searchTerms: ["sidebar", "search threads", "find threads"],
+      icon: <TextSearchIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "thread.focusSearch",
+      run: async () => {
+        queueWorkspaceFocusFromPalette(() => dispatchMenuAction("thread.focusSearch"));
       },
     });
   }

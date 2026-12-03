@@ -10,7 +10,11 @@ import {
 } from "react";
 import { useLocation, useRouter, type AnyRouter } from "@tanstack/react-router";
 
-import { moveWorkspaceFocus, workspaceAreaProps } from "../lib/workspaceFocus";
+import {
+  moveWorkspaceFocus,
+  requestWorkspaceFocus,
+  workspaceAreaProps,
+} from "../lib/workspaceFocus";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { isElectron } from "../env";
 import {
@@ -319,7 +323,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const router = useRouter();
   const usagePageOpen = useLocation({ select: (location) => location.pathname === "/usage" });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const { toggleSidebar } = useSidebar();
+  const { isMobile, setOpen, setOpenMobile, toggleSidebar } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
@@ -375,6 +379,36 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
       unsubscribe?.();
     };
   }, [keybindings, router, showSidebar, toggleSidebar, usagePageOpen]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers thread search for shortcuts and palette actions while the sidebar exists
+  useEffect(() => {
+    if (!showSidebar) return;
+    const canFocusSearch = () => !document.querySelector("[data-app-modal]");
+    const focusSearch = () => {
+      if (!canFocusSearch()) return;
+      if (isMobile) setOpenMobile(true);
+      else setOpen(true);
+      requestWorkspaceFocus({ area: "sidebar", selector: "[data-thread-search-input]" });
+    };
+    const unregisterShortcut = registerCommands(
+      {
+        "thread.focusSearch": (event) => {
+          event.preventDefault();
+          focusSearch();
+        },
+      },
+      {
+        when: (event) =>
+          !isKeybindingCaptureTarget(event) && !isCommandPaletteOpen() && canFocusSearch(),
+        context: () => ({ ...readRoutePanelsOpen(router), usagePageOpen }),
+      },
+    );
+    const unregisterMenuAction = registerMenuAction("thread.focusSearch", focusSearch);
+    return () => {
+      unregisterShortcut();
+      unregisterMenuAction();
+    };
+  }, [isMobile, router, setOpen, setOpenMobile, showSidebar, usagePageOpen]);
 
   // The control lives as long as the shell, so it carries the shell's commands. Created
   // once so re-renders never re-register them.
