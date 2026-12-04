@@ -65,9 +65,10 @@ T3CODE_DESKTOP_UPDATE_FEED_URL=https://willc.sh/releases/t3code-knightley/update
 vp run dist:desktop:artifact --platform mac --arch arm64 --target dmg --build-version VERSION --signed
 ```
 
-Sign with the same Developer ID as the preceding Knightley release. Notarize
-and staple the DMG, then staple the app from inside it and archive it as the
-update ZIP. Publish both under `/releases/t3code-knightley/VERSION/` and verify
+Sign both the bundled app and the outer DMG with the same Developer ID as the
+preceding Knightley release. Verify the DMG signature before submitting it for
+notarization. Staple the accepted DMG, then staple the app from inside it and
+archive it as the update ZIP. Publish both under `/releases/t3code-knightley/VERSION/` and verify
 the public downloads. Publish `updates/latest-mac.yml` last, using the ZIP's
 final size and base64 SHA-512. Update the `t3code-knightley` cask with the DMG's
 final SHA-256.
