@@ -183,6 +183,10 @@ describe("DesktopAppIdentity", () => {
       environment: { appVersion: "0.0.43-nightly.20260929.2428" },
     },
     {
+      stage: "Knightley",
+      environment: { packagedProductName: "T3 Code (Knightley)" },
+    },
+    {
       stage: "Dev",
       environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
     },

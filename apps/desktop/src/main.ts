@@ -98,11 +98,15 @@ const layerDesktopEnvironment = Layer.unwrap(
     );
     const platform = yield* HostProcess.Platform;
     const processArch = yield* HostProcess.Architecture;
+    const packagedProductName = metadata.isPackaged
+      ? yield* (yield* ElectronApp.ElectronApp).name
+      : undefined;
     return DesktopEnvironment.layer({
       dirname: __dirname,
       homeDirectory: NodeOS.homedir(),
       platform,
       processArch,
+      ...(packagedProductName !== undefined ? { packagedProductName } : {}),
       ...metadata,
     });
   }),
