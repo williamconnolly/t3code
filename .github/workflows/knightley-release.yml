@@ -20,7 +20,7 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true)
     environment: knightley-release
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 85
     env:
       KNIGHTLEY_VERSION: 0.2.${{ github.run_number }}
