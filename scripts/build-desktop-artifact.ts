@@ -2868,7 +2868,30 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
   if (!isDesktopPreviewVersion(version)) {
-    const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
+    const genericFeedUrl = yield* Config.schema(
+      Schema.String.check(
+        Schema.makeFilter(
+          (value) => {
+            const url = URL.parse(value);
+            return (
+              url !== null &&
+              url.protocol === "https:" &&
+              !url.username &&
+              !url.password &&
+              !url.search &&
+              !url.hash
+            );
+          },
+          {
+            expected: "an HTTPS update feed directory URL without credentials, query, or fragment",
+          },
+        ),
+      ),
+      "T3CODE_DESKTOP_UPDATE_FEED_URL",
+    ).pipe(Config.option);
+    const publishConfig = Option.isSome(genericFeedUrl)
+      ? { provider: "generic", url: genericFeedUrl.value }
+      : yield* resolveGitHubPublishConfig(updateChannel);
     if (publishConfig) {
       buildConfig.publish = [publishConfig];
     } else if (mockUpdates) {
