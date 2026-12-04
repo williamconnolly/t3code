@@ -57,6 +57,39 @@ Configure `t3` on npm with GitHub Actions Trusted Publishing for `.github/workfl
 
 ### Knightley releases (Apple Silicon)
 
+On the `williamconnolly/t3code` fork, **Knightley release** builds each
+merged pull request to `main`. It assigns `0.2.<workflow run number>` and
+serializes releases. The manual trigger uses the same pipeline on `main`.
+If publication fails after a successful build, rerun the failed job so it
+reuses the exact notarized artifacts. Older reruns cannot move the feed or
+cask backwards.
+
+One-time setup:
+
+1. Apply the dotfiles Terraform configuration for Knightley's release
+   identity and set the GitHub Actions variable
+   `KNIGHTLEY_WORKLOAD_IDENTITY_PROVIDER` to the Terraform output of the same
+   name in lowercase. It grants this workflow access to the Knightley
+   objects in the willc.sh bucket, without a Google service account key.
+2. Create the `knightley-release` Actions environment and restrict it to
+   `main`. Add these environment secrets:
+
+   | Secret                       | Value                                                                                         |
+   | ---------------------------- | --------------------------------------------------------------------------------------------- |
+   | `KNIGHTLEY_CSC_LINK`         | Base64-encoded Developer ID Application PKCS#12 for team `62Y4DH55J4`                         |
+   | `KNIGHTLEY_CSC_KEY_PASSWORD` | The PKCS#12 password                                                                          |
+   | `KNIGHTLEY_NOTARY_APPLE_ID`  | Apple ID associated with the Developer ID team                                                |
+   | `KNIGHTLEY_NOTARY_PASSWORD`  | Apple app-specific password for notarization                                                  |
+   | `KNIGHTLEY_TAP_TOKEN`        | A fine-grained GitHub token with Contents write access to `williamconnolly/homebrew-tap` only |
+
+3. Enable Actions on the fork, keeping the upstream release workflows
+   disabled. Run **Knightley release** manually once from `main` to verify
+   signing, publication, and the feed.
+
+The publishing job verifies both versioned downloads, updates the public
+Homebrew cask, then replaces the stable feed. The willc.sh install page and
+guide read the version from that feed.
+
 Build the fork with the Knightley bundle identity and its stable feed:
 
 ```sh
