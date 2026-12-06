@@ -92,6 +92,7 @@ import {
 import { openThreadFind } from "./chat/threadFindStore";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
+import { openSettings } from "./sidebar/mainAppLocation";
 import {
   useDeferredValue,
   useEffect,
@@ -1913,7 +1914,7 @@ function OpenCommandPaletteDialog(props: {
     title: gt("Open settings"),
     icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
-      await navigate({ to: "/settings" });
+      await openSettings(router);
     },
   });
 
