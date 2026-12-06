@@ -1,0 +1,70 @@
+name: Copy thread macOS arm64 preview
+
+on:
+  push:
+    branches:
+      - willc/macos-arm64-copy-thread-preview
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'williamconnolly/t3code'
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      SOURCE_SHA: 68905d843399fa876694582513ef0559b3d57fcd
+      T3CODE_TELEMETRY_CHANNEL: dev
+    steps:
+      - name: Checkout the feature commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "$SOURCE_SHA"
+          git sparse-checkout set --no-cone '/*' '!/.repos/'
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(uname -m)" = arm64
+
+      - name: Install dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/web... --filter=@t3tools/scripts...
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
+
+      - name: Build the arm64 installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          base_version="$(node -p "require('./apps/desktop/package.json').version.split('-')[0]")"
+          vp run dist:desktop:artifact --platform mac --target dmg --arch arm64 \
+            --build-version "${base_version}-preview.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+
+      - name: Verify the installer and write its checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          set -- *.dmg
+          test "$#" -eq 1
+          hdiutil verify "$1"
+          shasum -a 256 "$1" > SHA256SUMS.txt
+
+      - name: Attach the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t3-code-macos-arm64-68905d8433
+          path: |
+            release/*.dmg
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
