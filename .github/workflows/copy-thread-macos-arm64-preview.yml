@@ -11,7 +11,7 @@ permissions:
 jobs:
   package:
     if: github.repository == 'williamconnolly/t3code'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       SOURCE_SHA: 68905d843399fa876694582513ef0559b3d57fcd
