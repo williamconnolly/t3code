@@ -279,6 +279,10 @@ it.effect("keeps named requests private until the owner sends them from a reusab
   Effect.gen(function* () {
     const { orchestrator, guestShares } = yield* shareThread;
     const { url, share } = yield* guestShares.create({ threadId, reusable: true });
+    assert.equal(
+      Date.parse(share.expiresAt) - Date.parse(share.createdAt),
+      7 * 24 * 60 * 60 * 1000,
+    );
     const credential = url.slice(url.indexOf("#") + 1);
     assert.equal((yield* Effect.flip(guestShares.redeem({ credential }))).reason, "invalid");
     const [alice, bob, otherAlice] = yield* Effect.all(
@@ -290,6 +294,7 @@ it.effect("keeps named requests private until the owner sends them from a reusab
       { concurrency: "unbounded" },
     );
     assert.lengthOf(new Set([alice.token, bob.token, otherAlice.token]), 3);
+    assert.equal(alice.expiresAt, share.expiresAt);
     const bobLive = yield* guestShares.stream(bob.token);
     yield* guestShares.submit(
       alice.token,
@@ -508,14 +513,18 @@ it.effect("refuses new links and every guest request while the beta is off", () 
   }).pipe(Effect.provide(layerTest)),
 );
 
-it.effect("ends an open guest stream when the link expires", () =>
+it.effect("keeps a guest session past one day and ends its stream at expiry", () =>
   Effect.gen(function* () {
     const { guestShares, credential } = yield* shareThread;
-    const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
+    const { token: session, expiresAt } = yield* guestShares.redeem({ credential, name: "Sam" });
+    yield* TestClock.adjust("25 hours");
+    yield* guestShares.check(session);
+    const remaining = Date.parse(expiresAt) - DateTime.toEpochMillis(yield* DateTime.now);
+    yield* TestClock.adjust(remaining - 1_000);
     const collecting = yield* Stream.runCollect(yield* guestShares.stream(session)).pipe(
       Effect.forkChild,
     );
-    yield* TestClock.adjust("25 hours");
+    yield* TestClock.adjust("1 second");
     const received = Array.from(yield* Fiber.join(collecting));
     assert.equal(received.at(-1)?.type, "ended");
   }).pipe(Effect.provide(layerTest)),
@@ -944,15 +953,16 @@ it.effect.each(["thread.guest-share.close", "thread.archive", "thread.delete"] a
 it.effect("ends a running command's output when the link expires, before the next recheck", () =>
   Effect.gen(function* () {
     const { guestShares, credential } = yield* shareThread;
-    const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
+    const { token: session, expiresAt } = yield* guestShares.redeem({ credential, name: "Sam" });
     const command = yield* writeItem("item:running", {
       type: "command_execution",
       status: "running",
       input: "ls /work/src",
       output: "before-expiry\n",
     });
-    // Opening 10s after the share puts the 30s rechecks at 10s past each half minute, off the expiry.
-    yield* TestClock.adjust("10 seconds");
+    // Open 20 seconds before expiry so the 30-second recheck cannot end the stream first.
+    const remaining = Date.parse(expiresAt) - DateTime.toEpochMillis(yield* DateTime.now);
+    yield* TestClock.adjust(remaining - 20_000);
     const opened = yield* Deferred.make<void>();
     const collecting = yield* (yield* guestShares.commandOutput(session, command)).pipe(
       Stream.tap(() => Deferred.succeed(opened, undefined)),
@@ -960,7 +970,7 @@ it.effect("ends a running command's output when the link expires, before the nex
       Effect.forkChild,
     );
     yield* Deferred.await(opened);
-    yield* TestClock.adjust(GUEST_SHARE_TTL_MS - 10_000 - 1);
+    yield* TestClock.adjust(19_999);
     assert.isUndefined(collecting.pollUnsafe());
     yield* TestClock.adjust(2);
     assert.isDefined(collecting.pollUnsafe());

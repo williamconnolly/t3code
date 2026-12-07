@@ -5982,6 +5982,7 @@
   "5ff008032f77bf33": "Unirse",
   "bbdf85f06b8cc315": "El propietario ve tu nombre y aprueba cada mensaje antes de que le llegue al agente.",
   "dc1543f009a27f50": "El propietario aprueba cada mensaje",
+  "af96d13065c3b2ce": "Quedan {days} d",
   "071f181d8986c5c5": "Quedan {hours} h",
   "f4072185a68d32f2": "Quedan {minutes} min",
   "00474850928c8132": "Adjunta hasta {count} archivos a un mensaje.",
@@ -13295,7 +13296,7 @@
   "dda7b09e2c8adbf7": "github linear jira issues tracker team api key connect bind project disable fetch",
   "d0736cbb08e4e627": "GitHub Issues",
   "d89c0f8c9cc60ea7": "Restablecer los detalles de la traza del chat",
-  "90ac04563a06cc53": "Los invitados pueden seguir el hilo en directo durante 24 horas y sugerirte mensajes para que los apruebes.",
+  "82162fac3b32921d": "Los invitados pueden seguir el hilo en directo durante {days, plural, one {{days} día} other {{days} días}} y sugerirte mensajes para que los apruebes.",
   "47a980b28739953d": "Este host creó un enlace de un solo uso que permite al invitado proponer mensajes.",
   "170024092befb7c0": "Pide al propietario un enlace nuevo.",
   "79e3d439788c4c37": "Ver hilo"

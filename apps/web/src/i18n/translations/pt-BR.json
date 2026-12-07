@@ -5982,6 +5982,7 @@
   "5ff008032f77bf33": "Entrar",
   "bbdf85f06b8cc315": "O proprietário vê seu nome e aprova cada mensagem antes que o agente a receba.",
   "dc1543f009a27f50": "O proprietário aprova cada mensagem",
+  "af96d13065c3b2ce": "Restam {days} d",
   "071f181d8986c5c5": "Faltam {hours}h",
   "f4072185a68d32f2": "Faltam {minutes}min",
   "00474850928c8132": "Anexe até {count} arquivos a uma mensagem.",
@@ -13300,7 +13301,7 @@
   "dda7b09e2c8adbf7": "github linear jira issues tracker team api key connect bind project disable fetch",
   "d0736cbb08e4e627": "GitHub Issues",
   "d89c0f8c9cc60ea7": "Redefinir detalhes do rastreamento do chat",
-  "90ac04563a06cc53": "Os convidados podem acompanhar a conversa ao vivo por 24 horas e sugerir mensagens para você aprovar.",
+  "82162fac3b32921d": "Os convidados podem acompanhar a conversa ao vivo por {days, plural, one {{days} dia} other {{days} dias}} e sugerir mensagens para você aprovar.",
   "47a980b28739953d": "Este host criou um link de uso único que permite ao convidado sugerir mensagens.",
   "170024092befb7c0": "Peça um novo link ao proprietário.",
   "79e3d439788c4c37": "Acompanhar conversa"

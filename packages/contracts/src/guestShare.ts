@@ -14,7 +14,9 @@ import {
  * A guest share lets browsers watch a thread over T3 Connect and propose messages for the owner
  * to send or dismiss. The thread projection holds state; signed credentials are never stored.
  */
-export const GUEST_SHARE_TTL_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const GUEST_SHARE_TTL_DAYS = 7;
+export const GUEST_SHARE_TTL_MS = GUEST_SHARE_TTL_DAYS * DAY_MS;
 export const GUEST_MESSAGE_MAX_LENGTH = 4_000;
 export const GUEST_NAME_MAX_LENGTH = 40;
 export const GUEST_PENDING_MESSAGE_LIMIT = 3;
@@ -69,6 +71,9 @@ export const ThreadGuestShare = Schema.Struct({
   messages: Schema.Array(ThreadGuestMessage),
 });
 export type ThreadGuestShare = typeof ThreadGuestShare.Type;
+
+export const guestShareDurationDays = (share: Pick<ThreadGuestShare, "createdAt" | "expiresAt">) =>
+  Math.round((Date.parse(share.expiresAt) - Date.parse(share.createdAt)) / DAY_MS);
 
 export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
   share?.messages.filter((message) => message.status === "pending").length ?? 0;

@@ -6,6 +6,8 @@ import {
 import {
   AuthOrchestrationOperateScope,
   type ChatAttachment,
+  GUEST_SHARE_TTL_DAYS,
+  guestShareDurationDays,
   type GuestMessageId,
   type ScopedThreadRef,
   type ThreadGuestShare,
@@ -61,7 +63,7 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string; readonly reusable: boolean }
+  | { readonly status: "created"; readonly url: string; readonly share: ThreadGuestShare }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -98,7 +100,7 @@ function GuestShareDialog({
       setState({
         status: "created",
         url: result.value.url,
-        reusable: result.value.share.reusable === true,
+        share: result.value.share,
       });
       return;
     }
@@ -126,9 +128,17 @@ function GuestShareDialog({
             <T>Share with guests</T>
           </DialogTitle>
           <DialogDescription>
-            {state.status === "created" && !state.reusable
+            {state.status === "created" && !state.share.reusable
               ? gt("This host created a single-use link that lets the guest propose messages.")
-              : gt("Guests can watch live for 24 hours and suggest messages for you to approve.")}
+              : gt(
+                  "Guests can watch live for {days, plural, one {{days} day} other {{days} days}} and suggest messages for you to approve.",
+                  {
+                    days:
+                      state.status === "created"
+                        ? guestShareDurationDays(state.share)
+                        : GUEST_SHARE_TTL_DAYS,
+                  },
+                )}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>

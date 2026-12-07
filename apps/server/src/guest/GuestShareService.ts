@@ -153,7 +153,7 @@ export class GuestShareService extends Context.Service<
     readonly redeem: (
       request: GuestRedeemRequest,
     ) => Effect.Effect<
-      { readonly token: string; readonly shareId: GuestShareId },
+      { readonly token: string; readonly shareId: GuestShareId; readonly expiresAt: string },
       GuestShareAccessError
     >;
     /** Succeeds while the session can still open its share. */
@@ -438,7 +438,7 @@ const make = Effect.gen(function* () {
       shareId: share.id,
       ...(participant === undefined ? {} : { participant }),
     });
-    return { token, shareId: share.id };
+    return { token, shareId: share.id, expiresAt: share.expiresAt };
   });
 
   const check = Effect.fn("GuestShareService.check")(function* (

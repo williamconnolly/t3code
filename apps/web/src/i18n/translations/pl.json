@@ -5947,6 +5947,7 @@
   "5ff008032f77bf33": "Dołącz",
   "bbdf85f06b8cc315": "Właściciel widzi Twoje imię i zatwierdza każdą wiadomość, zanim dotrze ona do agenta.",
   "dc1543f009a27f50": "Właściciel zatwierdza każdą wiadomość",
+  "af96d13065c3b2ce": "Pozostało {days} dni",
   "071f181d8986c5c5": "Pozostało {hours} h",
   "f4072185a68d32f2": "Pozostało {minutes} min",
   "00474850928c8132": "Możesz załączyć do wiadomości maksymalnie {count} plików.",
@@ -13308,7 +13309,7 @@
   "dda7b09e2c8adbf7": "github linear jira issues tracker team api key connect bind project disable fetch",
   "d0736cbb08e4e627": "GitHub Issues",
   "d89c0f8c9cc60ea7": "Resetuj szczegóły śledzenia czatu",
-  "90ac04563a06cc53": "Goście mogą przez 24 godziny śledzić wątek na żywo i proponować wiadomości do zatwierdzenia.",
+  "82162fac3b32921d": "Goście mogą przez {days, plural, one {{days} dzień} other {{days} dni}} śledzić wątek na żywo i proponować wiadomości do zatwierdzenia.",
   "47a980b28739953d": "Ten host utworzył jednorazowy link, który pozwala gościowi proponować wiadomości.",
   "170024092befb7c0": "Poproś właściciela o nowy link.",
   "79e3d439788c4c37": "Obserwuj wątek"

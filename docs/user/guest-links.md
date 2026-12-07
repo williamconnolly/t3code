@@ -8,7 +8,7 @@ Share a live thread with anyone who has the link. Guests can watch from their br
 - Link the host to [T3 Connect](./remote-access.md) and keep it online while the guest uses the link.
 
 1. Open the thread's menu (or command palette / mobile long-press) and choose **Share with guests**.
-2. Copy the link and send it to your group. Each guest enters a name when they join. Everyone can use the same link and watch at the same time for 24 hours.
+2. Copy the link and send it to your group. Each guest enters a name when they join. Everyone can use the same link and watch at the same time for seven days.
 
 Choose **Stop sharing** anytime to revoke immediately. Archiving the thread, generating a new link, or unlinking T3 Connect also ends the link.
 

@@ -5,7 +5,13 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ThreadGuestShare, ThreadId } from "@t3tools/contracts";
+import {
+  GUEST_SHARE_TTL_DAYS,
+  guestShareDurationDays,
+  type EnvironmentId,
+  type ThreadGuestShare,
+  type ThreadId,
+} from "@t3tools/contracts";
 import { msg, useGT, useMessages } from "gt-react-native";
 import * as DateTime from "effect/DateTime";
 import { useMemo, useState } from "react";
@@ -152,7 +158,12 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
             </View>
             <Text className="px-1 text-xs text-foreground-muted">
               {createdLink.share.reusable
-                ? gt("Guests can watch live for 24 hours and suggest messages for you to approve.")
+                ? gt(
+                    "Guests can watch live for {days, plural, one {{days} day} other {{days} days}} and suggest messages for you to approve.",
+                    {
+                      days: guestShareDurationDays(createdLink.share),
+                    },
+                  )
                 : gt("This host created a single-use link that lets the guest propose messages.")}
             </Text>
           </View>
@@ -187,7 +198,12 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               />
             </View>
             <Text className="min-w-0 flex-1 text-sm leading-normal text-foreground-secondary">
-              {gt("Guests can watch live for 24 hours and suggest messages for you to approve.")}
+              {gt(
+                "Guests can watch live for {days, plural, one {{days} day} other {{days} days}} and suggest messages for you to approve.",
+                {
+                  days: GUEST_SHARE_TTL_DAYS,
+                },
+              )}
             </Text>
           </View>
           <View className="gap-1.5">
