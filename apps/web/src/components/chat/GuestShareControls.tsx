@@ -123,7 +123,7 @@ function GuestShareDialog({
       <DialogPopup className="max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            <T>Share with guest</T>
+            <T>Share with guests</T>
           </DialogTitle>
           <DialogDescription>
             {state.status === "created" && !state.viewOnly
