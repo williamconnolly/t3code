@@ -57,6 +57,42 @@ Configure `t3` on npm with GitHub Actions Trusted Publishing for `.github/workfl
 
 ### Knightley releases (Apple Silicon)
 
+#### Local builds and installs
+
+When asked to consolidate branches for a Knightley build, refresh the fork's
+`origin/main` and check the changes each branch would add. A branch can still
+appear unmerged after its changes were squash-merged. Integrate the branches
+that add reviewed, ready work, in dependency order, and leave archived branches
+and standalone preview or publishing workflows out of the consolidation. Return
+the canonical checkout to `main` before building and verify it matches the fork.
+
+For a local build, use an explicit output directory and a version ending in
+`-local.<short-sha>`. Use the next intended release version as the base. For
+example, with `0.2.4` as the base:
+
+```sh
+(
+  set -a
+  . ./.env.example
+  set +a
+  sha=$(git rev-parse --short=10 HEAD)
+  T3CODE_DESKTOP_KNIGHTLEY=true \
+  T3CODE_DESKTOP_UPDATE_FEED_URL=https://willc.sh/releases/t3code-knightley/updates/ \
+  vp run dist:desktop:artifact --platform mac --arch arm64 --target dir \
+    --build-version "0.2.4-local.$sha" --output-dir "release/knightley-local-$sha"
+)
+```
+
+Keep local builds off the release feed. Install the `.app` from the output's
+`mac-arm64` directory at `/Applications/T3 Code Knightley.app` on the requested
+Mac. Check both `/Applications` and `~/Applications` for an existing copy first.
+With Knightley closed, stage and verify the new bundle before replacing the app
+and keep the previous bundle as a rollback copy. If the prior install was in
+`~/Applications`, move it aside so Finder has one active copy. Verify the
+installed version and code signature on the destination Mac.
+
+#### Published releases
+
 Build the fork with the Knightley bundle identity and its stable feed:
 
 ```sh
