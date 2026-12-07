@@ -61,7 +61,7 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string; readonly viewOnly: boolean }
+  | { readonly status: "created"; readonly url: string; readonly reusable: boolean }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -92,13 +92,13 @@ function GuestShareDialog({
     setState({ status: "creating" });
     const result = await createGuestShare({
       environmentId: threadRef.environmentId,
-      input: { threadId: threadRef.threadId, viewOnly: true },
+      input: { threadId: threadRef.threadId, reusable: true },
     });
     if (result._tag === "Success") {
       setState({
         status: "created",
         url: result.value.url,
-        viewOnly: result.value.share.viewOnly === true,
+        reusable: result.value.share.reusable === true,
       });
       return;
     }
@@ -126,11 +126,9 @@ function GuestShareDialog({
             <T>Share with guests</T>
           </DialogTitle>
           <DialogDescription>
-            {state.status === "created" && !state.viewOnly
+            {state.status === "created" && !state.reusable
               ? gt("This host created a single-use link that lets the guest propose messages.")
-              : gt(
-                  "Anyone with the link can watch this thread live for 24 hours. The link is view-only.",
-                )}
+              : gt("Guests can watch live for 24 hours and suggest messages for you to approve.")}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -273,7 +271,6 @@ export function GuestPendingMessages({
     }),
   );
   if (share === null || pending.length === 0) return null;
-  const guestName = share.guestName ?? gt("Guest");
   const openImage = (attachment: ChatAttachment) => {
     const preview = buildExpandedImagePreview(
       images.map((image) => ({ ...image, previewUrl: imageUrlById.get(image.id) ?? "" })),
@@ -306,6 +303,7 @@ export function GuestPendingMessages({
     >
       {pending.map((message) => {
         const busy = busyIds.has(message.id);
+        const guestName = message.participant?.name ?? share.guestName ?? gt("Guest");
         return (
           <li key={message.id} className="flex flex-col items-end gap-1">
             <GuestMessageName name={guestName} />

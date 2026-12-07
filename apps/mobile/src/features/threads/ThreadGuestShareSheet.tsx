@@ -6,7 +6,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, ThreadGuestShare, ThreadId } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages } from "gt-react-native";
+import { msg, useGT, useMessages } from "gt-react-native";
 import * as DateTime from "effect/DateTime";
 import { useMemo, useState } from "react";
 import { Platform, ScrollView, Share, View } from "react-native";
@@ -88,7 +88,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
       return;
     }
     setState({ status: "creating" });
-    const result = await createGuestShare({ environmentId, input: { threadId, viewOnly: true } });
+    const result = await createGuestShare({ environmentId, input: { threadId, reusable: true } });
     if (result._tag === "Success") {
       setState({ status: "created", url: result.value.url, share: result.value.share });
       return;
@@ -151,10 +151,8 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               </Text>
             </View>
             <Text className="px-1 text-xs text-foreground-muted">
-              {createdLink.share.viewOnly
-                ? gt(
-                    "Anyone with the link can watch this thread live for 24 hours. The link is view-only.",
-                  )
+              {createdLink.share.reusable
+                ? gt("Guests can watch live for 24 hours and suggest messages for you to approve.")
                 : gt("This host created a single-use link that lets the guest propose messages.")}
             </Text>
           </View>
@@ -189,9 +187,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               />
             </View>
             <Text className="min-w-0 flex-1 text-sm leading-normal text-foreground-secondary">
-              <T>
-                Anyone with the link can watch this thread live for 24 hours. The link is view-only.
-              </T>
+              {gt("Guests can watch live for 24 hours and suggest messages for you to approve.")}
             </Text>
           </View>
           <View className="gap-1.5">

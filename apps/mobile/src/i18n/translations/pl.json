@@ -5883,7 +5883,6 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Wyszukiwanie pull requestów} completed {Wyszukano pull requesty} failed {Nie udało się wyszukać pull requestów} declined {Odrzucono wyszukiwanie pull requestów} stopped {Przerwano wyszukiwanie pull requestów} other {Wyszukiwanie pull requestów}}",
   "d0736cbb08e4e627": "GitHub Issues",
   "055fba1124598c01": "Fetch GitHub issues in the Issues list. Pull requests and directly opened issue links are unaffected.",
-  "5881e37841f176fc": "Każdy, kto ma link, może śledzić ten wątek na żywo przez 24 godziny. Link pozwala tylko na odczyt.",
-  "3dc18daa860638cf": "Każdy, kto ma link, może śledzić ten wątek na żywo przez 24 godziny. Link pozwala tylko na odczyt.",
+  "90ac04563a06cc53": "Goście mogą przez 24 godziny śledzić wątek na żywo i proponować wiadomości do zatwierdzenia.",
   "47a980b28739953d": "Ten host utworzył jednorazowy link, który pozwala gościowi proponować wiadomości."
 }

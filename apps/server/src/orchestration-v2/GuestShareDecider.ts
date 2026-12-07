@@ -123,6 +123,7 @@ export function decideGuestShareCommand(input: {
         expiresAt: command.expiresAt,
         guestName: null,
         ...(command.viewOnly ? { viewOnly: command.viewOnly } : {}),
+        ...(command.reusable ? { reusable: command.reusable } : {}),
         messages: [],
       });
     }
@@ -132,7 +133,9 @@ export function decideGuestShareCommand(input: {
       if (share === null || share.id !== command.shareId || isExpired(share, now)) {
         return Result.fail(GUEST_FAILURE.inactive);
       }
-      if (share.viewOnly || share.guestName !== null) return Result.fail(GUEST_FAILURE.used);
+      if (share.viewOnly || share.reusable || share.guestName !== null) {
+        return Result.fail(GUEST_FAILURE.used);
+      }
       return withShare({ ...share, guestName: command.guestName });
     }
     case "thread.guest-message.submit": {
@@ -140,7 +143,7 @@ export function decideGuestShareCommand(input: {
         share === null ||
         share.id !== command.shareId ||
         share.viewOnly ||
-        share.guestName === null ||
+        (share.reusable ? command.participant === undefined : share.guestName === null) ||
         isExpired(share, now)
       ) {
         return Result.fail(GUEST_FAILURE.inactive);
@@ -168,6 +171,7 @@ export function decideGuestShareCommand(input: {
             text: command.text,
             status: "pending",
             submittedAt: DateTime.formatIso(now),
+            ...(command.participant === undefined ? {} : { participant: command.participant }),
             ...(attachments.length === 0 ? {} : { attachments }),
           },
         ]),
@@ -215,7 +219,7 @@ export function decideGuestMessageSend(input: {
   const share = input.thread.guestShare ?? null;
   if (share === null) return Result.fail("This thread has no guest link.");
   const message = share.messages.find((candidate) => candidate.id === input.guestMessageId);
-  const name = share.guestName ?? "Guest";
+  const name = message?.participant?.name ?? share.guestName ?? "Guest";
   const guestText = message?.text ?? "";
   return Result.map(resolveMessage(share, input.guestMessageId, "sent"), (next) => ({
     thread: { ...input.thread, guestShare: next, updatedAt: input.now },

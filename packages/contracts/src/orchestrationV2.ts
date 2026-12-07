@@ -49,7 +49,7 @@ import {
 } from "./baseSchemas.ts";
 import { AuthMcpClientAccess } from "./auth.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
-import { ThreadGuestShare } from "./guestShare.ts";
+import { GuestParticipant, ThreadGuestShare } from "./guestShare.ts";
 import { StoredThreadTags, ThreadTag } from "./threadTags.ts";
 import { ThreadTitleRegenerationOutcome } from "./threadTitle.ts";
 import { ThreadToolOverrides } from "./agentTools.ts";
@@ -3976,6 +3976,7 @@ const OrchestrationV2InternalCommand = Schema.Union([
     host: TrimmedNonEmptyString,
     expiresAt: IsoDateTime,
     viewOnly: Schema.optional(Schema.Literal(true)),
+    reusable: Schema.optional(Schema.Literal(true)),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.guest-share.redeem"),
@@ -3991,6 +3992,7 @@ const OrchestrationV2InternalCommand = Schema.Union([
     shareId: GuestShareId,
     guestMessageId: GuestMessageId,
     text: Schema.String,
+    participant: Schema.optional(GuestParticipant),
     attachments: Schema.optional(Schema.Array(ChatAttachment)),
   }),
   /** Moves a thread to a project rooted at the folder it already works in, so its cwd never changes. */
