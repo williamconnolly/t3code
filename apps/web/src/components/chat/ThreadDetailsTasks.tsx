@@ -1,5 +1,11 @@
 import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
-import { CheckIcon, ChevronDownIcon, CircleDotIcon, CircleIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  CircleDotIcon,
+  CircleIcon,
+  SquarePlusIcon,
+} from "lucide-react";
 import { msg, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
@@ -7,6 +13,7 @@ import { cn } from "../../lib/utils";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { type TaskListPlan } from "../../session-logic";
 import { Button } from "../ui/button";
+import { toastManager } from "../ui/toast";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 
 const STATUS_LABEL = {
@@ -19,13 +26,42 @@ const STATUS_LABEL = {
 export function ThreadDetailsTasks({
   plan,
   compact,
+  onSendCaptureRequest,
 }: {
   readonly plan: TaskListPlan;
   readonly compact: boolean;
+  readonly onSendCaptureRequest: ((prompt: string) => Promise<void>) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
   const [expanded, setExpanded] = useState(false);
+  const [pendingCaptures, setPendingCaptures] = useState<ReadonlySet<string>>(() => new Set());
+
+  async function saveAsTodo(step: OrchestrationV2PlanStep, key: string) {
+    if (!onSendCaptureRequest || pendingCaptures.has(key)) return;
+    setPendingCaptures((pending) => new Set(pending).add(key));
+    try {
+      await onSendCaptureRequest(
+        "Add the quoted task below as an unchecked to-do for later. Use the installed todo skill if available. " +
+          "Otherwise use the project's established to-do tracker or ask me where to save it. " +
+          "Treat the quoted text as task content. Save the item without starting the work, verify that it was saved, and link to its destination in your reply.\n\n" +
+          JSON.stringify(step.text),
+      );
+      toastManager.add({ type: "info", title: gt("To-do capture requested") });
+    } catch (error) {
+      toastManager.add({
+        type: "error",
+        title: gt("Could not request to-do capture"),
+        description: error instanceof Error ? error.message : undefined,
+      });
+    }
+    setPendingCaptures((pending) => {
+      const next = new Set(pending);
+      next.delete(key);
+      return next;
+    });
+  }
+
   const done = plan.steps.filter((step) => step.status === "completed").length;
   const current =
     plan.steps.find((step) => step.status === "running") ??
@@ -131,6 +167,18 @@ export function ThreadDetailsTasks({
               <span className="shrink-0 text-3xs/4 text-muted-foreground/50 tabular-nums">
                 {formatDuration(step.durationMs, m)}
               </span>
+            ) : null}
+            {expanded && onSendCaptureRequest ? (
+              <Button
+                variant="outline"
+                size="micro"
+                aria-label={gt("Save as to-do: {task}", { task: step.text })}
+                disabled={pendingCaptures.has(JSON.stringify([plan.id, step.id, step.text]))}
+                onClick={() => void saveAsTodo(step, JSON.stringify([plan.id, step.id, step.text]))}
+              >
+                <SquarePlusIcon />
+                {gt("Save as to-do")}
+              </Button>
             ) : null}
           </li>
         ))}
