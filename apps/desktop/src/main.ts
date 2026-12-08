@@ -97,7 +97,10 @@ const layerDesktopEnvironment = Layer.unwrap(
     const metadata = yield* app.metadata;
     const platform = yield* HostProcess.Platform;
     const processArch = yield* HostProcess.Architecture;
-    const packagedName = metadata.isPackaged && platform === "darwin" ? yield* app.name : undefined;
+    const packagedName =
+      metadata.isPackaged && (platform === "darwin" || platform === "win32")
+        ? yield* app.name
+        : undefined;
     // Electron falls back to the internal package name when a build omits productName.
     return DesktopEnvironment.layer({
       dirname: __dirname,
