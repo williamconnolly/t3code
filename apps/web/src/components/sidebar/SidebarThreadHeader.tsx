@@ -28,7 +28,7 @@ interface WorkingThreadHeaderItem {
   projectName: string | null;
   title: string;
   icon: ReactNode;
-  environmentIcon: ReactNode;
+  detail: ReactNode;
   onSelect: () => void;
 }
 
@@ -161,10 +161,7 @@ export function SidebarThreadHeader({
           className="flex max-h-[40vh] min-w-0 flex-col gap-0.5 overflow-y-auto overscroll-y-contain [scrollbar-width:none]"
         >
           {workingThreads.map(
-            (
-              { key, label, current, projectName, title, icon, environmentIcon, onSelect },
-              index,
-            ) => {
+            ({ key, label, current, projectName, title, icon, detail, onSelect }, index) => {
               const command = WORKING_THREAD_JUMP_KEYBINDING_COMMANDS[index];
               const shortcutLabel = showWorkingJumpHints
                 ? shortcutLabelForCommand(keybindings, command ?? null, shortcutOptions)
@@ -210,7 +207,7 @@ export function SidebarThreadHeader({
                     {title}
                   </span>
                   <span className="flex min-w-6 shrink-0 items-center justify-end">
-                    {shortcutLabel ? <Kbd aria-hidden>{shortcutLabel}</Kbd> : environmentIcon}
+                    {shortcutLabel ? <Kbd aria-hidden>{shortcutLabel}</Kbd> : detail}
                   </span>
                 </SharedTooltipTrigger>
               );
