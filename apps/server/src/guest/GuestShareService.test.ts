@@ -378,6 +378,86 @@ it.effect("defaults an old client's link to reusable and keeps named requests pr
   }).pipe(Effect.scoped, Effect.provide(layerTest)),
 );
 
+it.effect(
+  "trusts one browser, queues its text once, and keeps files and other browsers on approval",
+  () =>
+    Effect.gen(function* () {
+      const { orchestrator, guestShares } = yield* shareThread;
+      const { url, share } = yield* guestShares.create({ threadId, reusable: true });
+      const credential = url.slice(url.indexOf("#") + 1);
+      const alice = yield* guestShares.redeem({ credential, name: "Alice" });
+      const other = yield* guestShares.redeem({ credential, name: "Alice" });
+      yield* guestShares.submit(alice.token, { shareId: share.id, text: "First request" }, []);
+      const [first] = yield* waitingMessages;
+      assert.equal(first?.status, "pending");
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("send-and-trust"),
+        threadId,
+        messageId: MessageId.make("message:trusted-first"),
+        guestMessageId: first!.id,
+        trustGuestBrowser: true,
+        text: "",
+        attachments: [],
+        dispatchMode: { type: "queue_after_active" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      for (const [session, expected] of [
+        [alice, true],
+        [other, undefined],
+      ] as const) {
+        const stream = yield* guestShares.stream(session.token);
+        const [event] = Array.from(yield* Stream.runCollect(Stream.take(stream, 1)));
+        assert.equal(event?.type === "view" && event.view.canSendDirectly, expected);
+      }
+
+      const request = {
+        shareId: share.id,
+        text: "Direct follow-up",
+        requestId: "e2e8b9c6-8c25-4f52-aa62-b3b4194875ee",
+      };
+      yield* Effect.all(
+        [
+          guestShares.submit(alice.token, request, []),
+          guestShares.submit(alice.token, request, []),
+        ],
+        { concurrency: 2 },
+      );
+      yield* guestShares.submit(other.token, { ...request, text: "Same name, other browser" }, []);
+      yield* guestShares.submit(
+        alice.token,
+        { shareId: share.id, text: "A file to review" },
+        yield* uploadsOf([png("review.png")]),
+      );
+      const records = yield* orchestrator.getThreadRecords(threadId, ["messages", "runs"]);
+      const direct = records.messages.filter(
+        (message) => message.context?.guest?.text === request.text,
+      );
+      assert.lengthOf(direct, 1);
+      assert.equal(direct[0]?.context?.guest?.name, "Alice");
+      assert.equal(
+        records.runs.find((run) => run.userMessageId === direct[0]?.id)?.status,
+        "queued",
+      );
+      assert.deepEqual(
+        records.thread.guestShare?.messages
+          .filter((message) => message.status === "pending")
+          .map((message) => message.text),
+        ["Same name, other browser", "A file to review"],
+      );
+      yield* orchestrator.dispatch({
+        type: "thread.guest-share.close",
+        commandId: CommandId.make("revoke-trusted-browser"),
+        threadId,
+      });
+      assert.equal(
+        (yield* Effect.flip(guestShares.submit(alice.token, request, []))).reason,
+        "inactive",
+      );
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+);
+
 it.effect("streams the owner's thread events after the share and a snapshot", () =>
   Effect.gen(function* () {
     const { orchestrator, guestShares, credential } = yield* shareThread;

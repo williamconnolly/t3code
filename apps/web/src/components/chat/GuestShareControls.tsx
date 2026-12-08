@@ -240,9 +240,11 @@ function GuestShareStatus({ share }: { readonly share: ThreadGuestShare }) {
   }
   return (
     <span>
-      {share.guestName !== null
-        ? gt("{guestName} is a guest", { guestName: share.guestName })
-        : gt("Guest link active")}
+      {share.trustedBrowser != null
+        ? gt("{guestName} can send text directly", { guestName: share.trustedBrowser.name })
+        : share.guestName !== null
+          ? gt("{guestName} is a guest", { guestName: share.guestName })
+          : gt("Guest link active")}
     </span>
   );
 }
@@ -289,7 +291,10 @@ export function GuestPendingMessages({
     if (preview) onImageExpand(preview);
   };
 
-  const resolve = async (guestMessageId: GuestMessageId, decision: "send" | "dismiss") => {
+  const resolve = async (
+    guestMessageId: GuestMessageId,
+    decision: "send" | "dismiss" | "send-and-trust",
+  ) => {
     setBusyIds((ids) => new Set(ids).add(guestMessageId));
     await resolveGuestMessage({
       environmentId: threadRef.environmentId,
@@ -354,6 +359,16 @@ export function GuestPendingMessages({
                 >
                   <T>Send</T>
                 </Button>
+                {share.trustedBrowser === null && message.participant !== undefined ? (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void resolve(message.id, "send-and-trust")}
+                  >
+                    <T>Send and trust this browser</T>
+                  </Button>
+                ) : null}
               </div>
             ) : null}
           </li>

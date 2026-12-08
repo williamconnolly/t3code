@@ -1,10 +1,11 @@
-import type {
-  GuestParticipant,
-  GuestShareView,
-  GuestThreadModel,
-  OrchestrationV2AppThread,
-  ServerProvider,
-  ThreadGuestShare,
+import {
+  guestBrowserCanSendDirectly,
+  type GuestParticipant,
+  type GuestShareView,
+  type GuestThreadModel,
+  type OrchestrationV2AppThread,
+  type ServerProvider,
+  type ThreadGuestShare,
 } from "@t3tools/contracts";
 
 /** The thread's model as the owner's composer labels it, from the configured providers. */
@@ -48,6 +49,7 @@ export function guestShareView(
     title: thread.title,
     guestName,
     ...(share.viewOnly ? { viewOnly: share.viewOnly } : {}),
+    ...(guestBrowserCanSendDirectly(share, participant) ? { canSendDirectly: true } : {}),
     expiresAt: share.expiresAt,
     messages: guestMessagesFor(share, participant).map(
       ({ participant: _participant, ...message }) => message,
