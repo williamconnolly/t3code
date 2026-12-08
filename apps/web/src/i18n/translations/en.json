@@ -5984,6 +5984,7 @@
   "5ff008032f77bf33": "Join",
   "bbdf85f06b8cc315": "The owner sees your name and approves each message before the agent gets it.",
   "dc1543f009a27f50": "The owner approves each message",
+  "af96d13065c3b2ce": "{days}d left",
   "071f181d8986c5c5": "{hours}h left",
   "f4072185a68d32f2": "{minutes}m left",
   "00474850928c8132": "Attach up to {count} files to a message.",
@@ -13308,7 +13309,7 @@
   "dda7b09e2c8adbf7": "github linear jira issues tracker team api key connect bind project disable fetch",
   "d0736cbb08e4e627": "GitHub Issues",
   "d89c0f8c9cc60ea7": "Reset chat trace detail",
-  "5881e37841f176fc": "Anyone with the link can watch this thread live for 24 hours. The link is view-only.",
+  "82162fac3b32921d": "Guests can watch live for {days, plural, one {{days} day} other {{days} days}} and suggest messages for you to approve.",
   "47a980b28739953d": "This host created a single-use link that lets the guest propose messages.",
   "170024092befb7c0": "Ask the owner for a new link.",
   "79e3d439788c4c37": "Watch thread"

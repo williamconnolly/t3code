@@ -5,6 +5,7 @@ import {
   GUEST_SHARE_TTL_MS,
   GUEST_VIEW_PARAM,
   GuestMessageId,
+  GuestParticipant,
   GuestShareCreateError,
   type GuestShareCreateInput,
   type GuestShareCreateResult,
@@ -59,7 +60,7 @@ import * as DocumentText from "../provider/DocumentText.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
-import { guestShareView, guestThreadModel } from "./guestView.ts";
+import { guestMessagesFor, guestShareView, guestThreadModel } from "./guestView.ts";
 import {
   classifyGuestUploads,
   GUEST_UPLOAD_HEADER_BYTES,
@@ -135,6 +136,7 @@ const SessionClaims = Schema.Struct({
   kind: Schema.Literal("session"),
   threadId: ThreadId,
   shareId: GuestShareId,
+  participant: Schema.optional(GuestParticipant),
 });
 type SessionClaims = typeof SessionClaims.Type;
 const decodeSessionClaims = Schema.decodeUnknownOption(Schema.fromJsonString(SessionClaims));
@@ -151,7 +153,7 @@ export class GuestShareService extends Context.Service<
     readonly redeem: (
       request: GuestRedeemRequest,
     ) => Effect.Effect<
-      { readonly token: string; readonly shareId: GuestShareId },
+      { readonly token: string; readonly shareId: GuestShareId; readonly expiresAt: string },
       GuestShareAccessError
     >;
     /** Succeeds while the session can still open its share. */
@@ -232,6 +234,24 @@ const withoutFileText = (item: OrchestrationV2TurnItem): OrchestrationV2TurnItem
 const rowWithoutFileText = <Row extends { readonly item: OrchestrationV2TurnItem }>(
   row: Row,
 ): Row => ({ ...row, item: withoutFileText(row.item) });
+
+// The guest view carries this session's requests separately from the shared transcript.
+const guestStreamThreadRecord = (thread: OrchestrationV2AppThread): OrchestrationV2AppThread =>
+  thread.guestShare?.reusable ? { ...thread, guestShare: null } : thread;
+
+const guestStreamThreadEvent = (event: OrchestrationV2DomainEvent): OrchestrationV2DomainEvent => {
+  switch (event.type) {
+    case "turn-item.updated":
+      return { ...event, payload: withoutFileText(event.payload) };
+    case "thread.guest-share-updated":
+    case "thread.metadata-updated":
+    case "thread.model-selection-updated":
+    case "thread.provider-switched":
+      return { ...event, payload: guestStreamThreadRecord(event.payload) };
+    default:
+      return event;
+  }
+};
 
 const make = Effect.gen(function* () {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -344,7 +364,9 @@ const make = Effect.gen(function* () {
       thread.archivedAt !== null ||
       thread.deletedAt !== null ||
       DateTime.toEpochMillis(now) >= Date.parse(share.expiresAt) ||
-      (kind !== "invite" && !share.viewOnly && share.guestName === null) ||
+      (kind !== "invite" &&
+        !share.viewOnly &&
+        (share.reusable ? claims.value.participant === undefined : share.guestName === null)) ||
       (yield* connectHostname) !== share.host
     ) {
       return yield* inactive;
@@ -352,7 +374,7 @@ const make = Effect.gen(function* () {
     if (kind === "write" && share.viewOnly) {
       return yield* new GuestShareAccessError({ reason: "view_only" });
     }
-    return { thread, share };
+    return { thread, share, participant: claims.value.participant };
   });
 
   const create = Effect.fn("GuestShareService.create")(function* (input: GuestShareCreateInput) {
@@ -375,6 +397,7 @@ const make = Effect.gen(function* () {
         host,
         expiresAt,
         ...(input.viewOnly ? { viewOnly: input.viewOnly } : {}),
+        ...(input.reusable ? { reusable: input.reusable } : {}),
       })
       .pipe(Effect.mapError(() => new GuestShareCreateError({ reason: "thread_unavailable" })));
     const { thread } = yield* orchestrator
@@ -390,22 +413,32 @@ const make = Effect.gen(function* () {
 
   const redeem = Effect.fn("GuestShareService.redeem")(function* (request: GuestRedeemRequest) {
     const { thread, share } = yield* authorize(request.credential, "invite");
+    let participant: GuestParticipant | undefined;
     if (!share.viewOnly) {
       if (request.name === undefined) {
         return yield* new GuestShareAccessError({ reason: "invalid" });
       }
-      yield* dispatchGuestCommand({
-        type: "thread.guest-share.redeem",
-        commandId: yield* commandId("redeem"),
-        threadId: thread.id,
-        shareId: share.id,
-        guestName: request.name,
-      });
+      if (share.reusable) {
+        participant = { sessionId: yield* random.uuidV4(), name: request.name };
+      } else {
+        yield* dispatchGuestCommand({
+          type: "thread.guest-share.redeem",
+          commandId: yield* commandId("redeem"),
+          threadId: thread.id,
+          shareId: share.id,
+          guestName: request.name,
+        });
+      }
     }
     // Guests have no client connection, so their events carry no surface.
     yield* analytics.record("feature.used", { feature: "guest_share.join" });
-    const token = yield* signSession({ kind: "session", threadId: thread.id, shareId: share.id });
-    return { token, shareId: share.id };
+    const token = yield* signSession({
+      kind: "session",
+      threadId: thread.id,
+      shareId: share.id,
+      ...(participant === undefined ? {} : { participant }),
+    });
+    return { token, shareId: share.id, expiresAt: share.expiresAt };
   });
 
   const check = Effect.fn("GuestShareService.check")(function* (
@@ -486,7 +519,7 @@ const make = Effect.gen(function* () {
     request: GuestSubmitRequest,
     uploads: ReadonlyArray<GuestUpload>,
   ) {
-    const { thread, share } = yield* authorize(session, "write");
+    const { thread, share, participant } = yield* authorize(session, "write");
     if (request.shareId !== share.id) {
       return yield* new GuestShareAccessError({ reason: "stale_page" });
     }
@@ -501,6 +534,7 @@ const make = Effect.gen(function* () {
       shareId: share.id,
       guestMessageId: GuestMessageId.make(yield* random.uuidV4()),
       text: request.text,
+      ...(participant === undefined ? {} : { participant }),
       ...(attachments.length === 0 ? {} : { attachments }),
     }).pipe(Effect.onError(() => removeStored(attachments)));
     yield* analytics.record("feature.used", {
@@ -561,7 +595,7 @@ const make = Effect.gen(function* () {
    * wire events, batched the same way. Only the share's own state is added.
    */
   const stream = Effect.fn("GuestShareService.stream")(function* (session: string) {
-    const { thread, share } = yield* authorize(session, "session");
+    const { thread, share, participant } = yield* authorize(session, "session");
     const snapshot = yield* orchestrator
       .getThreadSnapshotWindow(thread.id, {
         rowLimit: SNAPSHOT_ROW_LIMIT,
@@ -579,7 +613,7 @@ const make = Effect.gen(function* () {
     // Read once; a provider configured mid-share shows after the guest reconnects.
     const providers = yield* providerRegistry.getProviders;
     const viewOf = (current: OrchestrationV2AppThread) =>
-      guestShareView(current, guestThreadModel(current.modelSelection, providers));
+      guestShareView(current, guestThreadModel(current.modelSelection, providers), participant);
     const initialView = viewOf(snapshot.projection.thread);
     if (initialView === null) return yield* inactive;
 
@@ -596,10 +630,8 @@ const make = Effect.gen(function* () {
           if (item.kind !== "event") return [];
           if (endsShare(item.event)) return [ended];
           if (item.event.type === "turn-item.updated") rememberSent(share.id, [item.event.payload]);
-          const shown =
-            item.event.type === "turn-item.updated"
-              ? { ...item, event: { ...item.event, payload: withoutFileText(item.event.payload) } }
-              : item;
+          const guestEvent = guestStreamThreadEvent(item.event);
+          const shown = guestEvent === item.event ? item : { ...item, event: guestEvent };
           const updated = threadOf(item.event);
           const view = updated === null ? null : viewOf(updated);
           return view === null
@@ -621,6 +653,7 @@ const make = Effect.gen(function* () {
       snapshotSequence: snapshot.snapshotSequence,
       projection: {
         ...snapshot.projection,
+        thread: guestStreamThreadRecord(snapshot.projection.thread),
         turnItems: snapshot.projection.turnItems.map(withoutFileText),
         visibleTurnItems: snapshot.projection.visibleTurnItems.map(rowWithoutFileText),
       },
@@ -759,9 +792,9 @@ const make = Effect.gen(function* () {
     session: string,
     attachmentId: string,
   ) {
-    const { thread, share } = yield* authorize(session, "session");
+    const { thread, share, participant } = yield* authorize(session, "session");
     // A dismissed message's files are deleted with it.
-    const fromShare = share.messages
+    const fromShare = guestMessagesFor(share, participant)
       .flatMap((message) => (message.status === "dismissed" ? [] : (message.attachments ?? [])))
       .find((candidate) => candidate.id === attachmentId);
     const found =

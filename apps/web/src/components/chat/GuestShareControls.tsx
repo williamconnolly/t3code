@@ -6,6 +6,8 @@ import {
 import {
   AuthOrchestrationOperateScope,
   type ChatAttachment,
+  GUEST_SHARE_TTL_DAYS,
+  guestShareDurationDays,
   type GuestMessageId,
   type ScopedThreadRef,
   type ThreadGuestShare,
@@ -61,7 +63,7 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string; readonly viewOnly: boolean }
+  | { readonly status: "created"; readonly url: string; readonly share: ThreadGuestShare }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -92,13 +94,13 @@ function GuestShareDialog({
     setState({ status: "creating" });
     const result = await createGuestShare({
       environmentId: threadRef.environmentId,
-      input: { threadId: threadRef.threadId, viewOnly: true },
+      input: { threadId: threadRef.threadId, reusable: true },
     });
     if (result._tag === "Success") {
       setState({
         status: "created",
         url: result.value.url,
-        viewOnly: result.value.share.viewOnly === true,
+        share: result.value.share,
       });
       return;
     }
@@ -126,10 +128,16 @@ function GuestShareDialog({
             <T>Share with guests</T>
           </DialogTitle>
           <DialogDescription>
-            {state.status === "created" && !state.viewOnly
+            {state.status === "created" && !state.share.reusable
               ? gt("This host created a single-use link that lets the guest propose messages.")
               : gt(
-                  "Anyone with the link can watch this thread live for 24 hours. The link is view-only.",
+                  "Guests can watch live for {days, plural, one {{days} day} other {{days} days}} and suggest messages for you to approve.",
+                  {
+                    days:
+                      state.status === "created"
+                        ? guestShareDurationDays(state.share)
+                        : GUEST_SHARE_TTL_DAYS,
+                  },
                 )}
           </DialogDescription>
         </DialogHeader>
@@ -273,7 +281,6 @@ export function GuestPendingMessages({
     }),
   );
   if (share === null || pending.length === 0) return null;
-  const guestName = share.guestName ?? gt("Guest");
   const openImage = (attachment: ChatAttachment) => {
     const preview = buildExpandedImagePreview(
       images.map((image) => ({ ...image, previewUrl: imageUrlById.get(image.id) ?? "" })),
@@ -306,6 +313,7 @@ export function GuestPendingMessages({
     >
       {pending.map((message) => {
         const busy = busyIds.has(message.id);
+        const guestName = message.participant?.name ?? share.guestName ?? gt("Guest");
         return (
           <li key={message.id} className="flex flex-col items-end gap-1">
             <GuestMessageName name={guestName} />
