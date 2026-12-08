@@ -36,7 +36,11 @@ import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { makeThreadFixture } from "../test-fixtures";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
+import {
+  __setClientSettingsForTests,
+  getClientSettings,
+  persistClientSettingsPatch,
+} from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { useProjects, useServerConfigs, useQuietThreadShells } from "../state/entities";
 import {
@@ -305,6 +309,7 @@ describe("sidebar numbered jumps", () => {
         providerName: "Codex",
         lastError: null,
         updatedAt,
+        activityStartedAt: updatedAt,
       },
     });
     const older = working(1, "2026-01-01T00:00:00.000Z");
@@ -349,6 +354,11 @@ describe("sidebar numbered jumps", () => {
 
     const strip = screen.getByRole("group", { name: "Working" });
     const workingRows = strip.getByRole("button");
+    await expect.element(workingRows.nth(0).getByText(/^\d+(?:h \d+m|[ms])$/)).toBeVisible();
+    expect(workingRows.nth(0).element().querySelector('svg[role="img"]')).toBeNull();
+    await act(() =>
+      persistClientSettingsPatch({ sidebarWorkingPanelDetail: "environment" }, async () => {}),
+    );
     const search = screen.getByRole("combobox", { name: "Search threads" });
     const projects = screen.getByRole("combobox", { name: "Projects" });
     await expect.element(workingRows.nth(0)).toHaveAccessibleName(`Thread 2, ${web.title}`);

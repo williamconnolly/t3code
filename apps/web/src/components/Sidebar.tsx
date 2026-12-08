@@ -211,6 +211,7 @@ import {
   resolveSidebarRowAccessibility,
   resolveSidebarThreadSection,
   resolveSidebarReorderableThreadKeys,
+  resolveWorkingStartedAt,
   searchSidebarThreads,
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
@@ -281,6 +282,7 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 import {
   SidebarSearchResultRow,
   SortableThreadRow,
+  WorkingDuration,
   type SidebarProviderEntry,
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
@@ -1038,6 +1040,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
+  const workingPanelDetail = useClientSettings((settings) => settings.sidebarWorkingPanelDetail);
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
@@ -3184,15 +3187,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         current,
                         projectName,
                         title: thread.title,
-                        environmentIcon: (
-                          <EnvironmentMachineIcon
-                            kind={environmentMachineById.get(thread.environmentId) ?? "server"}
-                            role="img"
-                            aria-label={environmentLabel}
-                            aria-hidden={!environmentLabel}
-                            className="size-3.5 shrink-0 text-sidebar-muted-foreground"
-                          />
-                        ),
+                        detail:
+                          workingPanelDetail === "elapsed" ? (
+                            <span className="text-info-foreground">
+                              <WorkingDuration
+                                environmentId={thread.environmentId}
+                                startedAt={resolveWorkingStartedAt(thread)}
+                              />
+                            </span>
+                          ) : (
+                            <EnvironmentMachineIcon
+                              kind={environmentMachineById.get(thread.environmentId) ?? "server"}
+                              role="img"
+                              aria-label={environmentLabel}
+                              aria-hidden={!environmentLabel}
+                              className="size-3.5 shrink-0 text-sidebar-muted-foreground"
+                            />
+                          ),
                         onSelect: () => void navigateToThread(ref),
                         icon: project ? (
                           <ProjectFavicon project={project} className="size-3.5 shrink-0" />
