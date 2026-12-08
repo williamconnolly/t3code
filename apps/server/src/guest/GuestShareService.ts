@@ -396,8 +396,7 @@ const make = Effect.gen(function* () {
         shareId,
         host,
         expiresAt,
-        ...(input.viewOnly ? { viewOnly: input.viewOnly } : {}),
-        ...(input.reusable ? { reusable: input.reusable } : {}),
+        ...(input.viewOnly ? { viewOnly: input.viewOnly } : { reusable: true }),
       })
       .pipe(Effect.mapError(() => new GuestShareCreateError({ reason: "thread_unavailable" })));
     const { thread } = yield* orchestrator
