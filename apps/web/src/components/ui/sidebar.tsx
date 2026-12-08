@@ -906,7 +906,7 @@ const sidebarMenuButtonVariants = cva(
         icon: "size-8 justify-center rounded-[var(--control-radius)] p-0",
         lg: "h-12 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-2 text-sm group-data-[collapsible=icon]:p-0!",
         sm: "h-7 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-2 text-xs",
-        xs: "h-6 gap-1 rounded-[var(--control-radius)] px-1 text-xs",
+        xs: "h-6 gap-1 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] text-xs",
       },
       variant: {
         default: "font-medium text-sidebar-muted-foreground/80",

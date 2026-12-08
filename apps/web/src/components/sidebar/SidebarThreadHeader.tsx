@@ -14,19 +14,12 @@ import {
 } from "react";
 
 import { cn } from "~/lib/utils";
-import { effectiveShortcutsForCommand, formatShortcutLabel } from "../../keybindings";
+import { shortcutLabelForCommand } from "../../keybindings";
 import { threadShortcutContext, useWorkingJumpHintsVisible } from "../Sidebar.logic";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-
-const projectNameSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
-function compactProjectName(name: string): string {
-  const characters = Array.from(projectNameSegmenter.segment(name), ({ segment }) => segment);
-  return characters.length <= 13 ? name : `${characters.slice(0, 12).join("")}…`;
-}
 
 interface WorkingThreadHeaderItem {
   key: string;
@@ -35,6 +28,7 @@ interface WorkingThreadHeaderItem {
   projectName: string | null;
   title: string;
   icon: ReactNode;
+  environmentIcon: ReactNode;
   onSelect: () => void;
 }
 
@@ -92,71 +86,96 @@ export function SidebarThreadHeader({
     : gt("New thread");
 
   return (
-    <div className={cn("flex items-center gap-1", showWorkingJumpHints && "flex-wrap")}>
-      <div className="flex h-8 min-w-24 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
-        <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-        <SidebarInput
-          ref={searchInputRef}
-          nativeInput
-          type="search"
-          data-thread-search-input=""
-          value={searchQuery}
-          onChange={(event) => onSearchQueryChange(event.currentTarget.value)}
-          onKeyDown={onSearchKeyDown}
-          placeholder={gt("Search", { $context: "search field placeholder" })}
-          aria-label={gt("Search threads")}
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded={resultsVisible}
-          aria-controls={resultsVisible ? "sidebar-thread-search-results" : undefined}
-          aria-activedescendant={
-            activeResultExists
-              ? `sidebar-thread-search-result-${activeSearchResultIndex}`
-              : undefined
-          }
-          className="min-w-0 flex-1"
-        />
-        {isSearching ? (
-          <Button
-            type="button"
-            size="icon-micro"
-            variant="ghost-muted"
-            className="shrink-0"
-            aria-label={gt("Clear thread search")}
-            onClick={() => {
-              onClearSearch();
-              searchInputRef.current?.focus();
-            }}
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-1">
+        <div className="flex h-8 min-w-24 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
+          <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
+          <SidebarInput
+            ref={searchInputRef}
+            nativeInput
+            type="search"
+            data-thread-search-input=""
+            value={searchQuery}
+            onChange={(event) => onSearchQueryChange(event.currentTarget.value)}
+            onKeyDown={onSearchKeyDown}
+            placeholder={gt("Search", { $context: "search field placeholder" })}
+            aria-label={gt("Search threads")}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={resultsVisible}
+            aria-controls={resultsVisible ? "sidebar-thread-search-results" : undefined}
+            aria-activedescendant={
+              activeResultExists
+                ? `sidebar-thread-search-result-${activeSearchResultIndex}`
+                : undefined
+            }
+            className="min-w-0 flex-1"
+          />
+          {isSearching ? (
+            <Button
+              type="button"
+              size="icon-micro"
+              variant="ghost-muted"
+              className="shrink-0"
+              aria-label={gt("Clear thread search")}
+              onClick={() => {
+                onClearSearch();
+                searchInputRef.current?.focus();
+              }}
+            >
+              <XIcon className="size-3" />
+            </Button>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center">
+          {hasProjects ? projectScope : null}
+          <SidebarHeaderIconButton
+            label={gt("New thread")}
+            tooltip={
+              showNewThreadInProjectHint ? (
+                <span className="flex flex-col gap-0.5">
+                  <span>{newThreadLabel}</span>
+                  <span className="text-muted-foreground">
+                    {newThreadInProjectShortcutLabel
+                      ? gt("New thread in current project: Shift+click ({shortcut})", {
+                          shortcut: newThreadInProjectShortcutLabel,
+                        })
+                      : gt("New thread in current project: Shift+click")}
+                  </span>
+                </span>
+              ) : (
+                newThreadLabel
+              )
+            }
+            disabled={newThreadDisabled}
+            onClick={onNewThread}
           >
-            <XIcon className="size-3" />
-          </Button>
-        ) : null}
+            <SquarePenIcon />
+          </SidebarHeaderIconButton>
+        </div>
       </div>
       {workingThreads.length > 0 ? (
         <div
           role="group"
           aria-label={gt("Working", { $context: "sidebar section" })}
-          className={cn(
-            "scrollbar-gutter-both flex min-w-0 gap-0.5",
-            showWorkingJumpHints
-              ? "order-2 max-h-[40vh] w-full flex-col overflow-y-auto overscroll-y-contain"
-              : "items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none]",
-          )}
+          className="flex max-h-[40vh] min-w-0 flex-col gap-0.5 overflow-y-auto overscroll-y-contain [scrollbar-width:none]"
         >
           {workingThreads.map(
-            ({ key, label, current, projectName, title, icon, onSelect }, index) => {
+            (
+              { key, label, current, projectName, title, icon, environmentIcon, onSelect },
+              index,
+            ) => {
               const command = WORKING_THREAD_JUMP_KEYBINDING_COMMANDS[index];
-              const shortcut =
-                showWorkingJumpHints && command
-                  ? effectiveShortcutsForCommand(keybindings, command, shortcutOptions)[0]
-                  : null;
+              const shortcutLabel = showWorkingJumpHints
+                ? shortcutLabelForCommand(keybindings, command ?? null, shortcutOptions)
+                : null;
               return (
                 <SharedTooltipTrigger
                   key={key}
                   label={
-                    shortcut ? (
+                    shortcutLabel ? (
                       <>
-                        {label} <Kbd>{formatShortcutLabel(shortcut)}</Kbd>
+                        {label} <Kbd>{shortcutLabel}</Kbd>
                       </>
                     ) : (
                       label
@@ -165,62 +184,40 @@ export function SidebarThreadHeader({
                   render={
                     <SidebarMenuButton
                       type="button"
-                      size={showWorkingJumpHints ? "xs" : "icon"}
+                      size="xs"
                       animateLayout={false}
                       aria-label={label}
                       aria-current={current}
                       isActive={current !== undefined}
                       onClick={onSelect}
-                      className={cn("shrink-0", !showWorkingJumpHints && "size-7")}
+                      onContextMenu={(event) => {
+                        // macOS delivers a primary Ctrl-click as a context menu event.
+                        if (!showWorkingJumpHints || !event.ctrlKey || event.button !== 0) return;
+                        event.preventDefault();
+                        onSelect();
+                      }}
+                      className="shrink-0"
                     />
                   }
                 >
                   {icon}
                   {showWorkingJumpHints && projectName ? (
                     <span className="max-w-[38%] shrink-0 truncate font-normal text-sidebar-muted-foreground">
-                      {compactProjectName(projectName)}
+                      {projectName}
                     </span>
                   ) : null}
-                  {showWorkingJumpHints ? (
-                    <span className="min-w-0 flex-1 truncate text-sidebar-foreground">{title}</span>
-                  ) : null}
-                  {shortcut && /^[0-9]$/.test(shortcut.key) ? (
-                    <Kbd aria-hidden className="shrink-0">
-                      {shortcut.key}
-                    </Kbd>
-                  ) : null}
+                  <span className="min-w-0 flex-1 truncate text-sm text-sidebar-foreground">
+                    {title}
+                  </span>
+                  <span className="flex min-w-6 shrink-0 items-center justify-end">
+                    {shortcutLabel ? <Kbd aria-hidden>{shortcutLabel}</Kbd> : environmentIcon}
+                  </span>
                 </SharedTooltipTrigger>
               );
             },
           )}
         </div>
       ) : null}
-      <div className="order-1 flex shrink-0 items-center">
-        {hasProjects ? projectScope : null}
-        <SidebarHeaderIconButton
-          label={gt("New thread")}
-          tooltip={
-            showNewThreadInProjectHint ? (
-              <span className="flex flex-col gap-0.5">
-                <span>{newThreadLabel}</span>
-                <span className="text-muted-foreground">
-                  {newThreadInProjectShortcutLabel
-                    ? gt("New thread in current project: Shift+click ({shortcut})", {
-                        shortcut: newThreadInProjectShortcutLabel,
-                      })
-                    : gt("New thread in current project: Shift+click")}
-                </span>
-              </span>
-            ) : (
-              newThreadLabel
-            )
-          }
-          disabled={newThreadDisabled}
-          onClick={onNewThread}
-        >
-          <SquarePenIcon />
-        </SidebarHeaderIconButton>
-      </div>
     </div>
   );
 }

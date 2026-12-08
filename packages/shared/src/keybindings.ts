@@ -161,7 +161,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
     when: "!modelPickerOpen && isDesktop",
   })),
   ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
-    key: `cmd+ctrl+${index + 1}`,
+    key: `ctrl+${index + 1}`,
     command,
     when: "!terminalFocus && !modelPickerOpen && isMac",
   })),

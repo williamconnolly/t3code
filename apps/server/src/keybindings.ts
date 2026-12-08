@@ -149,6 +149,11 @@ const stockWorkingThreadJumpRules = new Set(
   [
     ...DEFAULT_KEYBINDINGS.filter((rule) => workingThreadJumpCommands.has(rule.command)),
     ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
+      key: `cmd+ctrl+${index + 1}`,
+      command,
+      when: "!terminalFocus && !modelPickerOpen && isMac",
+    })),
+    ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
       key: `ctrl+${index + 1}`,
       command,
       when: "!terminalFocus && !modelPickerOpen && isDesktop && isMac",

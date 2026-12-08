@@ -77,9 +77,9 @@ vi.mock(import("../state/server"), async (original) => {
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+1", command: "thread.jump.1" },
     { key: "mod+2", command: "thread.jump.2" },
-    { key: "cmd+ctrl+1", command: "thread.jumpWorking.1", when: "isMac" },
-    { key: "cmd+ctrl+2", command: "thread.jumpWorking.2", when: "isMac" },
-    { key: "cmd+ctrl+7", command: "thread.jumpWorking.3", when: "isMac" },
+    { key: "ctrl+1", command: "thread.jumpWorking.1", when: "isMac" },
+    { key: "ctrl+2", command: "thread.jumpWorking.2", when: "isMac" },
+    { key: "ctrl+7", command: "thread.jumpWorking.3", when: "isMac" },
     { key: "mod+shift+[", command: "thread.previous" },
     { key: "f8", command: "thread.working.next" },
     { key: "f9", command: "thread.working.previous" },
@@ -280,7 +280,7 @@ describe("sidebar numbered jumps", () => {
     );
   });
 
-  it("uses Working order while the section is collapsed and keeps Cmd jumps global", async () => {
+  it("keeps the Working panel open, reveals project names on Ctrl, and preserves jump order", async () => {
     using stack = new DisposableStack();
     const style = document.createElement("style");
     style.textContent = appCss;
@@ -348,30 +348,46 @@ describe("sidebar numbered jumps", () => {
       .toHaveAttribute("aria-expanded", "false");
 
     const strip = screen.getByRole("group", { name: "Working" });
-    const workingIcons = strip.getByRole("button");
+    const workingRows = strip.getByRole("button");
     const search = screen.getByRole("combobox", { name: "Search threads" });
     const projects = screen.getByRole("combobox", { name: "Projects" });
-    await expect.element(workingIcons.nth(0)).toHaveAccessibleName(`Thread 2, ${web.title}`);
-    await expect.element(workingIcons.nth(1)).toHaveAccessibleName(`Thread 1, ${web.title}`);
+    await expect.element(workingRows.nth(0)).toHaveAccessibleName(`Thread 2, ${web.title}`);
+    await expect.element(workingRows.nth(1)).toHaveAccessibleName(`Thread 1, ${web.title}`);
+    await expect
+      .element(strip.getByText(web.title, { exact: true }).first())
+      .not.toBeInTheDocument();
     await expect.element(projects).toBeVisible();
     const stripElement = strip.element();
     const header = stripElement.parentElement!;
-    header.style.width = "240px";
+    header.style.width = "165px";
     const stripBounds = stripElement.getBoundingClientRect();
     const searchBounds = search.element().getBoundingClientRect();
     const pencil = screen.getByRole("button", { name: "New thread" });
     const pencilBounds = pencil.element().getBoundingClientRect();
     const projectBounds = projects.element().getBoundingClientRect();
-    expect(stripBounds.top).toBeGreaterThanOrEqual(pencilBounds.top - 2);
-    expect(stripBounds.bottom).toBeLessThanOrEqual(pencilBounds.bottom + 2);
-    expect(stripBounds.left).toBeGreaterThan(searchBounds.right);
-    expect(stripBounds.right).toBeLessThanOrEqual(projectBounds.left);
+    expect(stripBounds.top).toBeGreaterThanOrEqual(
+      Math.max(searchBounds.bottom, pencilBounds.bottom, projectBounds.bottom),
+    );
+    expect(stripBounds.left).toBeLessThan(searchBounds.left);
     expect(projectBounds.right).toBe(pencilBounds.left);
-    expect(stripElement.scrollWidth).toBeGreaterThan(stripElement.clientWidth);
-
-    header.style.width = "365px";
     expect(stripElement.scrollWidth).toBe(stripElement.clientWidth);
+
     header.style.removeProperty("width");
+    await expect.element(workingRows.nth(0).getByText("Thread 2", { exact: true })).toBeVisible();
+    const firstRow = workingRows.nth(0).element();
+    const restingBounds = firstRow.getBoundingClientRect();
+    const regularCard = screen.getByTestId("sidebar-row-card").first().element();
+    const regularContent = regularCard.parentElement!.querySelector<HTMLElement>(
+      '[style*="--sidebar-card-height"]',
+    )!;
+    const regularBounds = regularContent.getBoundingClientRect();
+    const regularPadding = getComputedStyle(regularContent);
+    const contentLeft = regularBounds.left + Number.parseFloat(regularPadding.paddingLeft);
+    const contentRight = regularBounds.right - Number.parseFloat(regularPadding.paddingRight);
+    expect(firstRow.firstElementChild!.getBoundingClientRect().left).toBe(contentLeft);
+    expect(firstRow.querySelector('svg[role="img"]')!.getBoundingClientRect().right).toBe(
+      contentRight,
+    );
 
     await projects.click();
     await expect.element(screen.getByPlaceholder("Search projects...")).toBeVisible();
@@ -382,39 +398,48 @@ describe("sidebar numbered jumps", () => {
     {
       using _timers = fakeTimers();
       await userEvent.keyboard("{Meta>}");
+      await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
+      expect(strip.element().querySelector("kbd")).toBeNull();
+      await userEvent.keyboard("{/Meta}{Control>}");
       expect(strip.element().querySelector("kbd")).toBeNull();
       await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
-      const firstRow = workingIcons.nth(0).element();
       expect(strip.element().getBoundingClientRect().top).toBeGreaterThan(searchBounds.bottom);
       expect(projects.element().getBoundingClientRect().right).toBe(
         pencil.element().getBoundingClientRect().left,
       );
-      await expect.element(strip.getByText("williamconno…", { exact: true }).first()).toBeVisible();
+      await expect.element(workingRows.nth(0).getByText(web.title, { exact: true })).toBeVisible();
+      await expect.element(workingRows.nth(3).getByText(web.title, { exact: true })).toBeVisible();
       const hints = [...strip.element().querySelectorAll("kbd")];
-      expect(hints.map(({ textContent }) => textContent)).toEqual(["1", "2", "7"]);
+      expect(hints.map(({ textContent }) => textContent)).toEqual(["⌃1", "⌃2", "⌃7"]);
+      expect(firstRow.querySelector('svg[role="img"]')).toBeNull();
+      expect(workingRows.nth(3).element().querySelector('svg[role="img"]')).not.toBeNull();
+      expect(firstRow.getBoundingClientRect()).toEqual(restingBounds);
+      expect(firstRow.querySelector("kbd")!.getBoundingClientRect().right).toBe(contentRight);
 
-      await userEvent.keyboard("{Control>}");
-      expect(workingIcons.nth(0).element()).toBe(firstRow);
-      await userEvent.keyboard("{/Control}");
-      await userEvent.click(workingIcons.nth(0).getByText("Thread 2", { exact: true }), {
-        modifiers: ["Meta"],
+      await userEvent.click(workingRows.nth(0).getByText("Thread 2", { exact: true }), {
+        modifiers: ["Control"],
       });
-      await userEvent.keyboard("{/Meta}");
+      await userEvent.keyboard("{/Control}");
       expect(strip.element().querySelector("kbd")).toBeNull();
+      await expect
+        .element(strip.getByText(web.title, { exact: true }).first())
+        .not.toBeInTheDocument();
+      expect(firstRow.querySelector('svg[role="img"]')).not.toBeNull();
+      await expect.element(workingRows.nth(0).getByText("Thread 2", { exact: true })).toBeVisible();
     }
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe(`/${web.environmentId}/${newer.id}`),
     );
 
-    await workingIcons.nth(1).click();
+    await workingRows.nth(1).click();
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe(`/${web.environmentId}/${older.id}`),
     );
 
     for (const [keys, target] of [
-      ["{Meta>}{Control>}1{/Control}{/Meta}", newer],
-      ["{Meta>}{Control>}2{/Control}{/Meta}", older],
-      ["{Meta>}{Control>}7{/Control}{/Meta}", overflowThreads[0]!],
+      ["{Control>}1{/Control}", newer],
+      ["{Control>}2{/Control}", older],
+      ["{Control>}7{/Control}", overflowThreads[0]!],
       ["{Meta>}1{/Meta}", inbox],
     ] as const) {
       await userEvent.keyboard(keys);
