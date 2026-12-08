@@ -661,7 +661,7 @@ type SidebarThreadRowProps = {
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
   variant: "card" | "slim" | "folder" | "folder-multiline" | "working";
-  workingDetail?: "elapsed" | "environment" | undefined;
+  workingDetail?: "both" | "elapsed" | "environment" | undefined;
   showWorkingProject?: boolean | undefined;
   layout: SidebarRowLayout;
   navigationParent?: string | undefined;
@@ -1772,10 +1772,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {jumpHintLabel}
             </Kbd>
           ) : (
-            <span className="ml-auto flex shrink-0 items-center text-xs">
-              {props.workingDetail === "environment" ? (
-                (compactEnvironment ?? environmentIcon)
-              ) : (
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs">
+              {props.workingDetail === "environment" ? null : (
                 <span className="text-info-foreground">
                   <WorkingDuration
                     environmentId={thread.environmentId}
@@ -1783,6 +1781,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   />
                 </span>
               )}
+              {props.workingDetail === "elapsed" ? null : (compactEnvironment ?? environmentIcon)}
             </span>
           )}
         </div>
