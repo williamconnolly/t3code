@@ -241,6 +241,7 @@ import {
   snoozeWakeLabel,
   type SnoozePreset,
 } from "./Sidebar.snooze";
+import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { ProjectFavicon } from "./ProjectFavicon";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import { useStableCallback } from "../hooks/useStableCallback";
@@ -3169,6 +3170,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const projectKey = `${thread.environmentId}:${thread.projectId}` as const;
                       const project = projectByKey.get(projectKey);
                       const projectName = projectDisplayNameByKey.get(projectKey) ?? null;
+                      const environmentLabel = environmentLabelById.get(thread.environmentId);
                       const isActive = routeRowThreadKey === key;
                       const { label, current } = resolveSidebarRowAccessibility({
                         title: thread.title,
@@ -3182,6 +3184,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         current,
                         projectName,
                         title: thread.title,
+                        environmentIcon: (
+                          <EnvironmentMachineIcon
+                            kind={environmentMachineById.get(thread.environmentId) ?? "server"}
+                            role="img"
+                            aria-label={environmentLabel}
+                            aria-hidden={!environmentLabel}
+                            className="size-3.5 shrink-0 text-sidebar-muted-foreground"
+                          />
+                        ),
                         onSelect: () => void navigateToThread(ref),
                         icon: project ? (
                           <ProjectFavicon project={project} className="size-3.5 shrink-0" />

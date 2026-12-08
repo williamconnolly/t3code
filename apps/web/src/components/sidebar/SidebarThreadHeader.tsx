@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { cn } from "~/lib/utils";
-import { effectiveShortcutsForCommand, formatShortcutLabel } from "../../keybindings";
+import { shortcutLabelForCommand } from "../../keybindings";
 import { threadShortcutContext, useWorkingJumpHintsVisible } from "../Sidebar.logic";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
@@ -35,6 +35,7 @@ interface WorkingThreadHeaderItem {
   projectName: string | null;
   title: string;
   icon: ReactNode;
+  environmentIcon: ReactNode;
   onSelect: () => void;
 }
 
@@ -164,27 +165,24 @@ export function SidebarThreadHeader({
         <div
           role="group"
           aria-label={gt("Working", { $context: "sidebar section" })}
-          className={cn(
-            "scrollbar-gutter-both flex min-w-0 gap-0.5",
-            showWorkingJumpHints
-              ? "max-h-[40vh] w-full flex-col overflow-y-auto overscroll-y-contain"
-              : "items-center overflow-x-auto overscroll-x-contain [scrollbar-width:none]",
-          )}
+          className="scrollbar-gutter-both flex max-h-[40vh] min-w-0 flex-col gap-0.5 overflow-y-auto overscroll-y-contain"
         >
           {workingThreads.map(
-            ({ key, label, current, projectName, title, icon, onSelect }, index) => {
+            (
+              { key, label, current, projectName, title, icon, environmentIcon, onSelect },
+              index,
+            ) => {
               const command = WORKING_THREAD_JUMP_KEYBINDING_COMMANDS[index];
-              const shortcut =
-                showWorkingJumpHints && command
-                  ? effectiveShortcutsForCommand(keybindings, command, shortcutOptions)[0]
-                  : null;
+              const shortcutLabel = showWorkingJumpHints
+                ? shortcutLabelForCommand(keybindings, command ?? null, shortcutOptions)
+                : null;
               return (
                 <SharedTooltipTrigger
                   key={key}
                   label={
-                    shortcut ? (
+                    shortcutLabel ? (
                       <>
-                        {label} <Kbd>{formatShortcutLabel(shortcut)}</Kbd>
+                        {label} <Kbd>{shortcutLabel}</Kbd>
                       </>
                     ) : (
                       label
@@ -193,7 +191,7 @@ export function SidebarThreadHeader({
                   render={
                     <SidebarMenuButton
                       type="button"
-                      size={showWorkingJumpHints ? "xs" : "icon"}
+                      size="xs"
                       animateLayout={false}
                       aria-label={label}
                       aria-current={current}
@@ -205,24 +203,20 @@ export function SidebarThreadHeader({
                         event.preventDefault();
                         onSelect();
                       }}
-                      className={cn("shrink-0", !showWorkingJumpHints && "size-7")}
+                      className="shrink-0"
                     />
                   }
                 >
                   {icon}
-                  {showWorkingJumpHints && projectName ? (
+                  {projectName ? (
                     <span className="max-w-[38%] shrink-0 truncate font-normal text-sidebar-muted-foreground">
                       {compactProjectName(projectName)}
                     </span>
                   ) : null}
-                  {showWorkingJumpHints ? (
-                    <span className="min-w-0 flex-1 truncate text-sidebar-foreground">{title}</span>
-                  ) : null}
-                  {shortcut && /^[0-9]$/.test(shortcut.key) ? (
-                    <Kbd aria-hidden className="shrink-0">
-                      {shortcut.key}
-                    </Kbd>
-                  ) : null}
+                  <span className="min-w-0 flex-1 truncate text-sidebar-foreground">{title}</span>
+                  <span className="flex min-w-6 shrink-0 items-center justify-center">
+                    {shortcutLabel ? <Kbd aria-hidden>{shortcutLabel}</Kbd> : environmentIcon}
+                  </span>
                 </SharedTooltipTrigger>
               );
             },
