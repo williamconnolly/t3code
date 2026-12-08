@@ -153,6 +153,7 @@ export function SidebarThreadHeader({
                     <SidebarMenuButton
                       type="button"
                       size={showWorkingJumpHints ? "sm" : "icon"}
+                      animateLayout={false}
                       aria-label={label}
                       aria-current={current}
                       isActive={current !== undefined}

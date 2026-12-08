@@ -163,7 +163,15 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       });
 
       const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
-      assert.deepEqual(persisted, SharedKeybindings.DEFAULT_KEYBINDINGS);
+      assert.deepEqual(
+        persisted,
+        SharedKeybindings.DEFAULT_KEYBINDINGS.filter(
+          (rule) => !rule.command.startsWith("thread.jumpWorking."),
+        ),
+      );
+      const keybindings = yield* Keybindings.Keybindings;
+      const resolved = (yield* keybindings.loadConfigState).keybindings;
+      assert.sameDeepMembers([...resolved], [...SharedKeybindings.DEFAULT_RESOLVED_KEYBINDINGS]);
     }).pipe(Effect.provide(layerKeybindings())),
   );
 
@@ -284,7 +292,11 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
         );
 
         for (const defaultRule of SharedKeybindings.DEFAULT_KEYBINDINGS) {
-          assert.isTrue(byCommand.has(defaultRule.command), `expected ${defaultRule.command}`);
+          assert.equal(
+            byCommand.has(defaultRule.command),
+            !defaultRule.command.startsWith("thread.jumpWorking."),
+            defaultRule.command,
+          );
         }
         assert.isTrue(byCommand.has("script.run-tests.run"));
 
@@ -307,9 +319,11 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       }).pipe(Effect.provide(layerKeybindings())),
   );
 
-  it.effect("replaces persisted Working defaults once and keeps custom Working shortcuts", () =>
+  it.effect("inherits Working defaults even if the previous migration was marked complete", () =>
     Effect.gen(function* () {
       const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const keybindings = yield* Keybindings.Keybindings;
       const oldDefault = {
         key: "ctrl+1",
@@ -317,23 +331,44 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
         when: "!terminalFocus && !modelPickerOpen && isDesktop && isMac",
       } as const;
       const customized = { key: "alt+2", command: "thread.jumpWorking.2" } as const;
-      yield* writeKeybindingsConfig(keybindingsConfigPath, [oldDefault, customized]);
+      const persistedDefault = {
+        key: "cmd+ctrl+3",
+        command: "thread.jumpWorking.3",
+        when: "!terminalFocus && !modelPickerOpen && isMac",
+      } as const;
+      const stockWithAlternate = {
+        ...persistedDefault,
+        command: "thread.jumpWorking.4",
+        key: "cmd+ctrl+4",
+      } as const;
+      const alternate = { key: "alt+4", command: "thread.jumpWorking.4" } as const;
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        oldDefault,
+        customized,
+        persistedDefault,
+        stockWithAlternate,
+        alternate,
+      ]);
+      yield* fs.writeFileString(
+        path.join(path.dirname(keybindingsConfigPath), "keybindings-migrations"),
+        "thread.jumpWorking:cmd+ctrl+number\n",
+      );
       yield* keybindings.syncDefaultKeybindingsOnStartup;
 
       const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
       assert.deepEqual(
-        persisted.filter(
-          (rule) => rule.command === oldDefault.command || rule.command === customized.command,
-        ),
-        [
-          {
-            key: "cmd+ctrl+1",
-            command: "thread.jumpWorking.1",
-            when: "!terminalFocus && !modelPickerOpen && isMac",
-          },
-          customized,
-        ],
+        persisted.filter((rule) => rule.command.startsWith("thread.jumpWorking.")),
+        [customized, stockWithAlternate, alternate],
       );
+      const resolved = (yield* keybindings.loadConfigState).keybindings;
+      const first = resolved.filter((rule) => rule.command === oldDefault.command);
+      assert.deepEqual(
+        first.map(({ shortcut }) => [shortcut.key, shortcut.ctrlKey, shortcut.metaKey]),
+        [["1", true, true]],
+      );
+
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      assert.deepEqual(yield* readKeybindingsConfig(keybindingsConfigPath), persisted);
 
       yield* writeKeybindingsConfig(keybindingsConfigPath, [oldDefault, customized]);
       yield* keybindings.syncDefaultKeybindingsOnStartup;

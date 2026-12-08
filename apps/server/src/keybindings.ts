@@ -133,23 +133,42 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
   },
 ];
 
-const WORKING_THREAD_JUMP_MIGRATION = "thread.jumpWorking:cmd+ctrl+number";
+const WORKING_THREAD_JUMP_MIGRATION = "thread.jumpWorking:inherit-defaults";
 const DEFAULT_KEYBINDING_MIGRATION_IDS = [
   WORKING_THREAD_JUMP_MIGRATION,
   ...LATE_DEFAULT_KEYBINDINGS.map((late) => late.id),
 ];
 
-const workingThreadJumpReplacements = new Map(
-  WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.flatMap((command, index) => {
-    const replacement = DEFAULT_KEYBINDINGS.find((rule) => rule.command === command);
-    const previous = {
+const workingThreadJumpCommands = new Set<KeybindingRule["command"]>(
+  WORKING_THREAD_JUMP_KEYBINDING_COMMANDS,
+);
+const persistedDefaultKeybindings = DEFAULT_KEYBINDINGS.filter(
+  (rule) => !workingThreadJumpCommands.has(rule.command),
+);
+const stockWorkingThreadJumpRules = new Set(
+  [
+    ...DEFAULT_KEYBINDINGS.filter((rule) => workingThreadJumpCommands.has(rule.command)),
+    ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
       key: `ctrl+${index + 1}`,
       command,
       when: "!terminalFocus && !modelPickerOpen && isDesktop && isMac",
-    };
-    return replacement ? [[keybindingRuleIdentity(previous), replacement] as const] : [];
-  }),
+    })),
+  ].map(keybindingRuleIdentity),
 );
+
+function inheritWorkingThreadJumpDefaults(rules: readonly KeybindingRule[]) {
+  const customizedCommands = new Set(
+    rules
+      .filter((rule) => !stockWorkingThreadJumpRules.has(keybindingRuleIdentity(rule)))
+      .map((rule) => rule.command),
+  );
+  // Inheritance is per command. Keep a stock rule alongside any alternate binding for that slot.
+  return rules.filter(
+    (rule) =>
+      customizedCommands.has(rule.command) ||
+      !stockWorkingThreadJumpRules.has(keybindingRuleIdentity(rule)),
+  );
+}
 
 function keybindingShortcutContext(rule: KeybindingRule): string | null {
   const parsed = parseKeybindingShortcut(rule.key);
@@ -514,7 +533,7 @@ const make = Effect.gen(function* () {
       );
       const configExists = yield* readConfigExists;
       if (!configExists) {
-        yield* writeConfigAtomically(DEFAULT_KEYBINDINGS);
+        yield* writeConfigAtomically(persistedDefaultKeybindings);
         if (DEFAULT_KEYBINDING_MIGRATION_IDS.some((id) => !appliedMigrationIds.has(id))) {
           yield* recordAppliedMigrations([
             ...appliedMigrationIds,
@@ -538,19 +557,8 @@ const make = Effect.gen(function* () {
         return;
       }
       const migrateWorkingJumps = !appliedMigrationIds.has(WORKING_THREAD_JUMP_MIGRATION);
-      let replacedWorkingJumps = false;
       const customConfig = migrateWorkingJumps
-        ? runtimeConfig.keybindings.map((rule) => {
-            const replacement = workingThreadJumpReplacements.get(keybindingRuleIdentity(rule));
-            if (!replacement) return rule;
-            if (
-              runtimeConfig.keybindings.some((entry) => hasSameShortcutContext(entry, replacement))
-            ) {
-              return rule;
-            }
-            replacedWorkingJumps = true;
-            return replacement;
-          })
+        ? inheritWorkingThreadJumpDefaults(runtimeConfig.keybindings)
         : runtimeConfig.keybindings;
       const existingCommands = new Set(customConfig.map((entry) => entry.command));
       const missingDefaults: KeybindingRule[] = [];
@@ -560,7 +568,7 @@ const make = Effect.gen(function* () {
         key: string;
         when: string | null;
       }> = [];
-      for (const defaultRule of DEFAULT_KEYBINDINGS) {
+      for (const defaultRule of persistedDefaultKeybindings) {
         if (existingCommands.has(defaultRule.command)) {
           continue;
         }
@@ -601,7 +609,7 @@ const make = Effect.gen(function* () {
         });
       }
       if (missingDefaults.length > 0) {
-        const matchingDefaults = Array.filterMap(DEFAULT_KEYBINDINGS, (defaultRule) =>
+        const matchingDefaults = Array.filterMap(persistedDefaultKeybindings, (defaultRule) =>
           customConfig.some((entry) => isSameKeybindingRule(entry, defaultRule))
             ? Result.succeed(defaultRule.command)
             : Result.failVoid,
@@ -625,7 +633,7 @@ const make = Effect.gen(function* () {
           commands: skippedDefaults.map((rule) => rule.command),
         });
       }
-      if (defaultsToAppend.length > 0 || replacedWorkingJumps) {
+      if (defaultsToAppend.length > 0 || customConfig.length !== runtimeConfig.keybindings.length) {
         yield* writeConfigAtomically([...defaultsToAppend, ...customConfig]);
       }
       const settledLateDefaults = pendingLateDefaults.filter(
