@@ -370,6 +370,14 @@ describe("sidebar numbered jumps", () => {
       persistClientSettingsPatch({ sidebarWorkingPanelDetail: "environment" }, async () => {}),
     );
     await expect.element(workingRows.nth(0).getByRole("img", { name: "This Mac" })).toBeVisible();
+    const firstWorkingRow = workingRows.nth(0);
+    const elapsedTime = firstWorkingRow.getByText(/^\d+(?:h \d+m|[ms])$/);
+    await expect.element(elapsedTime).not.toBeInTheDocument();
+    await act(() =>
+      persistClientSettingsPatch({ sidebarWorkingPanelDetail: "both" }, async () => {}),
+    );
+    await expect.element(firstWorkingRow.getByRole("img", { name: "This Mac" })).toBeVisible();
+    await expect.element(elapsedTime).toBeVisible();
     const search = screen.getByRole("combobox", { name: "Search threads" });
     const projects = screen.getByRole("combobox", { name: "Projects" });
     await expect.element(workingRows.nth(0)).toHaveAccessibleName(/Thread 2/);

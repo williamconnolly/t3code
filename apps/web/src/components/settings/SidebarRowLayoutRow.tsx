@@ -929,7 +929,7 @@ function WorkingPanelDetailChoice() {
         aria-labelledby="sidebar-working-panel-detail-label"
         value={detail}
         onValueChange={(value) => {
-          if (value === "elapsed" || value === "environment") {
+          if (value === "elapsed" || value === "environment" || value === "both") {
             void updateClientSettings({ sidebarWorkingPanelDetail: value });
           }
         }}
@@ -942,6 +942,10 @@ function WorkingPanelDetailChoice() {
         <label className="flex cursor-pointer items-center gap-2 text-sm">
           <Radio value="environment" />
           {gt("Environment icon")}
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <Radio value="both" />
+          {gt("Both", { $context: "show both elapsed time and environment icon" })}
         </label>
       </RadioGroup>
     </section>
