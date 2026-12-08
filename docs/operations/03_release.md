@@ -66,30 +66,16 @@ that add reviewed, ready work, in dependency order, and leave archived branches
 and standalone preview or publishing workflows out of the consolidation. Return
 the canonical checkout to `main` before building and verify it matches the fork.
 
-For a local build, use an explicit output directory and a version ending in
-`-local.<short-sha>`. Use the next intended release version as the base. For
-example, with `0.2.4` as the base:
+Use the queued installer documented in `~/projects/dotfiles/apps/t3code/README.md`.
+Run `t3-build` to package the canonical checkout and queue it on the current Mac.
+To reuse a build on another Mac, transfer the complete signed app bundle and run
+`t3-install "/path/to/T3 Code Knightley.app" --sha256 DIGEST` on that Mac, using
+the source bundle's `Contents/Resources/app.asar` SHA-256 as the digest.
 
-```sh
-(
-  set -a
-  . ./.env.example
-  set +a
-  sha=$(git rev-parse --short=10 HEAD)
-  T3CODE_DESKTOP_KNIGHTLEY=true \
-  T3CODE_DESKTOP_UPDATE_FEED_URL=https://willc.sh/releases/t3code-knightley/updates/ \
-  vp run dist:desktop:artifact --platform mac --arch arm64 --target dir \
-    --build-version "0.2.4-local.$sha" --output-dir "release/knightley-local-$sha"
-)
-```
-
-Keep local builds off the release feed. Install the `.app` from the output's
-`mac-arm64` directory at `/Applications/T3 Code Knightley.app` on the requested
-Mac. Check both `/Applications` and `~/Applications` for an existing copy first.
-With Knightley closed, stage and verify the new bundle before replacing the app
-and keep the previous bundle as a rollback copy. If the prior install was in
-`~/Applications`, move it aside so Finder has one active copy. Verify the
-installed version and code signature on the destination Mac.
+After the installer reports **Queued**, quit Knightley normally. Wait for
+**Installed Knightley** in the printed log, then reopen it from `/Applications`.
+The installer restores the prior bundle if verification fails and removes it
+after a successful swap. Keep local builds off the published release feed.
 
 #### Published releases
 
