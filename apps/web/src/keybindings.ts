@@ -50,6 +50,7 @@ export interface ShortcutMatchContext {
   isWeb: boolean;
   isDesktop: boolean;
   editableFocus?: boolean;
+  threadPanelFocus?: boolean;
   [key: string]: boolean;
 }
 
@@ -201,8 +202,15 @@ export function resolveShortcutCommand(
 ): KeybindingCommand | null {
   const platform = resolvePlatform(options);
   const context = resolveContext(options);
-  if (options?.context?.editableFocus === undefined && typeof document !== "undefined") {
-    context.editableFocus = isEditableFocused(event.target ?? document.activeElement);
+  if (typeof document !== "undefined") {
+    const target = event.target ?? document.activeElement;
+    if (options?.context?.editableFocus === undefined) {
+      context.editableFocus = isEditableFocused(target);
+    }
+    if (options?.context?.threadPanelFocus === undefined) {
+      context.threadPanelFocus =
+        target instanceof Element && target.closest('[data-workspace-area="sidebar"]') !== null;
+    }
   }
 
   for (let index = keybindings.length - 1; index >= 0; index -= 1) {

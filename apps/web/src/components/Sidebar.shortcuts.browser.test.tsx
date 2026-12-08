@@ -4,6 +4,7 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
+import appCss from "~/index.css?inline";
 
 import { AppRoot } from "~/AppRoot";
 // The thread route loads ChatView lazily; its first transform would eat the test's timeout.
@@ -37,12 +38,82 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
 vi.mock(import("~/state/server"), async (original) => {
   const actual = await original();
   const { Atom } = await import("effect/reactivity");
-  const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
+  const { compileResolvedKeybindingsConfig, DEFAULT_KEYBINDINGS } =
+    await import("@t3tools/shared/keybindings");
   const keybindings = compileResolvedKeybindingsConfig([
+    ...DEFAULT_KEYBINDINGS.filter(({ key }) =>
+      ["cmd+arrowup", "cmd+arrowdown", "mod+arrowdown"].includes(key),
+    ),
     { key: "mod+shift+]", command: "thread.next", when: "!previewFocus && !previewOpen" },
     { key: "mod+1", command: "thread.jump.1", when: "!previewFocus" },
   ]);
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
+});
+
+it("limits Cmd+Up and Cmd+Down navigation to the thread panel", async () => {
+  using cleanup = new DisposableStack();
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  cleanup.defer(() => style.remove());
+  const [first, second] = [threadWithHistory("thread-a", 28), threadWithHistory("thread-b", 1)];
+  using _environment = installFakeEnvironment([first, second]);
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  await page.viewport(1400, 900);
+  const firstPath = `/${ENVIRONMENT_ID}/${first.id}`;
+  const secondPath = `/${ENVIRONMENT_ID}/${second.id}`;
+  const router = getRouter(createMemoryHistory({ initialEntries: [firstPath] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+
+  const conversation = page.getByRole("region", { name: "Conversation", exact: true });
+  await expect.element(conversation).toBeVisible();
+  const scroll = await vi.waitFor(() => {
+    const viewport = conversation.element().querySelector<HTMLElement>(".messages-timeline-scroll");
+    expect(viewport).not.toBeNull();
+    expect(viewport!.scrollHeight).toBeGreaterThan(viewport!.clientHeight);
+    return viewport!;
+  });
+  const press = async (target: Element, key: "ArrowUp" | "ArrowDown") => {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    await act(() => target.dispatchEvent(event));
+    return event;
+  };
+  await act(() => {
+    (conversation.element() as HTMLElement).focus();
+    scroll.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: -300 }));
+    scroll.scrollTop -= 300;
+  });
+  await vi.waitFor(() =>
+    expect(scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop).toBeGreaterThan(100),
+  );
+  expect((await press(conversation.element(), "ArrowUp")).defaultPrevented).toBe(false);
+  expect((await press(conversation.element(), "ArrowDown")).defaultPrevented).toBe(true);
+  await vi.waitFor(() => {
+    expect(scroll.scrollTop + scroll.clientHeight).toBeGreaterThanOrEqual(scroll.scrollHeight - 1);
+  });
+  expect(router.history.location.pathname).toBe(firstPath);
+
+  const sidebar = page
+    .getByRole("navigation", { name: "Threads", exact: true })
+    .element() as HTMLElement;
+  await act(() => sidebar.focus());
+  expect((await press(sidebar, "ArrowUp")).defaultPrevented).toBe(true);
+  await vi.waitFor(() => expect(router.history.location.pathname).toBe(secondPath));
+  expect((await press(sidebar, "ArrowDown")).defaultPrevented).toBe(true);
+  await vi.waitFor(() => expect(router.history.location.pathname).toBe(firstPath));
 });
 
 it("leaves thread shortcuts and their hints to the preview when their rules exclude it", async () => {

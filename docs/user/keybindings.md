@@ -74,7 +74,7 @@ Join modifiers and keys with `+` (`mod`, `cmd`/`meta`, `ctrl`/`control`, `alt`/`
 
 ### When conditions
 
-Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
+Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `threadPanelFocus`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
 
 Combine with `!`, `&&`, `||`, and parentheses:
 
@@ -85,6 +85,8 @@ Combine with `!`, `&&`, `||`, and parentheses:
 > Tip: `mod+1`–`mod+9` default to `isDesktop` so they don't hijack browser tabs. Remove that condition in Settings if you want thread jumps on web.
 
 On macOS, `Cmd+Ctrl+1`–`Cmd+Ctrl+9` open threads in Working in sidebar order, even when Working is collapsed. Hold `Cmd` to see the shortcut digits. Remap **Thread: Jump to Working** commands in **Settings → Keybindings**.
+
+On macOS, focus the thread panel to use `Cmd+Up` for the next thread and `Cmd+Down` for the previous thread. In chat, `Cmd+Down` still scrolls to the bottom.
 
 ## Precedence
 
