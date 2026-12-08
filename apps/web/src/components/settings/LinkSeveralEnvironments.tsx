@@ -326,6 +326,7 @@ export function LinkSeveralEnvironmentsDialog({
                             onCheckedChange={(checked) => toggle(id, checked)}
                           />
                           <EnvironmentMachineIcon
+                            environmentId={machine.environmentId}
                             kind={machine.machine}
                             className="size-4 shrink-0 text-muted-foreground"
                           />

@@ -429,6 +429,19 @@ describe("ServerSettings.sourceControlWritingStyle", () => {
 });
 
 describe("ServerSettings environment icon", () => {
+  it("round-trips a color and accepts older snapshots without one", () => {
+    expect(decodeServerSettings({}).environmentIconColor).toBeNull();
+    const color = { environmentIconColor: "teal" } as const;
+    expect(encodeServerSettings(decodeServerSettings(color))).toMatchObject(color);
+    expect(decodeServerSettingsPatch(color)).toMatchObject(color);
+    expect(decodeServerSettingsPatch({ environmentIconColor: null })).toMatchObject({
+      environmentIconColor: null,
+    });
+    expect(
+      decodeServerSettings({ environmentIconColor: "future-color" }).environmentIconColor,
+    ).toBeNull();
+  });
+
   it("decodes a kind from a newer server as null instead of failing the snapshot", () => {
     expect(decodeServerSettings({ environmentIcon: "toaster" }).environmentIcon).toBeNull();
   });

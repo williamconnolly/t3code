@@ -738,6 +738,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
         <View className="mt-1 flex-row items-center gap-1" style={{ paddingLeft: titleTextInset }}>
           {props.environmentLabel && props.environmentMachine ? (
             <EnvironmentMachineSymbol
+              environmentId={pendingTask.environmentId}
               kind={props.environmentMachine}
               size={machineIconSize}
               tintColorClassName={
@@ -1919,6 +1920,7 @@ export function threadRowItemNode(
         <View className="min-w-0 flex-row items-center gap-1">
           {content.environmentMachine ? (
             <EnvironmentMachineSymbol
+              environmentId={content.environmentId}
               kind={content.environmentMachine}
               size={metrics.machineIconSize}
               tintColorClassName={tone.icon}

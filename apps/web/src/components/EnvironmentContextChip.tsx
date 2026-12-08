@@ -28,6 +28,7 @@ export function EnvironmentContextChip(props: {
           data-markdown-copy={props.copyMarkdown}
         >
           <EnvironmentMachineIcon
+            environmentId={environment?.environmentId}
             kind={resolveEnvironmentMachineKind(environment?.serverConfig ?? null)}
           />
           <ContextChipLabel>{label}</ContextChipLabel>

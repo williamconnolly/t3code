@@ -781,6 +781,7 @@ export function NewTaskDraftScreen(props: {
 
   const environmentControl = (
     <DraftEnvironmentControl
+      environmentId={flow.selectedEnvironmentId}
       connectionState={connectionState}
       label={selectedEnvironmentLabel}
       machineKind={resolveEnvironmentMachineKind(selectedEnvironmentServerConfig)}
@@ -920,6 +921,7 @@ export function NewTaskDraftScreen(props: {
           disabled={isComposerInteractionLocked}
           renderIcon={(size) => (
             <EnvironmentMachineSymbol
+              environmentId={flow.selectedEnvironmentId}
               kind={resolveEnvironmentMachineKind(selectedEnvironmentServerConfig)}
               size={size}
               tintColorClassName="accent-icon-muted"

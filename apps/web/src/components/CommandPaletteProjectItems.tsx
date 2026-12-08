@@ -63,6 +63,7 @@ export function buildProjectSearchItems(input: ProjectItemsInput, resolve: Messa
         <span className="truncate">{metadata.environmentLabels.join(" · ")}</span>
       ) : (
         <ProjectLocationDescription
+          environmentId={project.environmentId}
           location={input.locationByEnvironmentId.get(project.environmentId)}
           workspaceRoot={project.workspaceRoot}
         />
@@ -91,6 +92,7 @@ export function buildNewThreadInProjectItems(
     },
     renderDescription: (project) => (
       <ProjectLocationDescription
+        environmentId={project.environmentId}
         location={input.locationByEnvironmentId.get(project.environmentId)}
         workspaceRoot={project.workspaceRoot}
         current={input.currentProjectKey === `${project.environmentId}:${project.id}`}
@@ -104,6 +106,7 @@ export function buildNewThreadInProjectItems(
 
 function ProjectLocationDescription(props: {
   readonly location: CommandPaletteProjectLocation | undefined;
+  readonly environmentId: EnvironmentId;
   readonly workspaceRoot: string;
   readonly current?: boolean;
 }) {
@@ -127,6 +130,7 @@ function ProjectLocationDescription(props: {
         {location.kind === "remote" ? (
           <EnvironmentMachineIcon
             aria-hidden
+            environmentId={props.environmentId}
             kind={location.machine}
             className={COMMAND_PALETTE_META_ICON_CLASS}
           />

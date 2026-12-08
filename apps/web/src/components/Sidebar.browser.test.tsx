@@ -284,7 +284,7 @@ describe("sidebar numbered jumps", () => {
     );
   });
 
-  it("keeps the Working panel open, reveals project names on Ctrl, and preserves jump order", async () => {
+  it("pins one expandable Working panel with thread actions, details, and Ctrl shortcuts", async () => {
     using stack = new DisposableStack();
     const style = document.createElement("style");
     style.textContent = appCss;
@@ -297,6 +297,10 @@ describe("sidebar numbered jumps", () => {
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarWorkingShelfEnabled: true });
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     const web = { ...project("web"), title: "williamconnolly-t3code" };
+    vi.mocked(useEnvironmentIdentities).mockReturnValue([
+      { environmentId: web.environmentId, label: "This Mac" },
+    ]);
+    stack.defer(() => vi.mocked(useEnvironmentIdentities).mockRestore());
     const inbox = threadShell(web.id, 0);
     const working = (index: number, updatedAt: string): EnvironmentThreadShell => ({
       ...threadShell(web.id, index),
@@ -332,6 +336,14 @@ describe("sidebar numbered jumps", () => {
       routeThreadRef: threadRef,
     });
 
+    const show = vi.fn().mockResolvedValue("rename");
+    vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as unknown as LocalApi);
+    stack.defer(() => vi.mocked(readLocalApi).mockReset());
+    vi.mocked(readEnvironmentScope).mockReturnValue(true);
+    vi.mocked(useEnvironmentScope).mockReturnValue(true);
+    stack.defer(() => vi.mocked(readEnvironmentScope).mockRestore());
+    stack.defer(() => vi.mocked(useEnvironmentScope).mockRestore());
+
     const root = createRootRoute({
       component: () => (
         <SidebarProvider>
@@ -348,56 +360,34 @@ describe("sidebar numbered jumps", () => {
     await router.load();
     // Thread navigation reads params from the mounted router.
     await using screen = await render(<RouterProvider router={router} />, { router: false });
-    await expect
-      .element(screen.getByRole("button", { name: /^Working\s*6$/ }))
-      .toHaveAttribute("aria-expanded", "false");
-
+    const toggle = screen.getByRole("button", { name: /^Working\s*6$/ });
+    if (toggle.element().getAttribute("aria-expanded") !== "true") await toggle.click();
     const strip = screen.getByRole("group", { name: "Working" });
     const workingRows = strip.getByRole("button");
     await expect.element(workingRows.nth(0).getByText(/^\d+(?:h \d+m|[ms])$/)).toBeVisible();
-    expect(workingRows.nth(0).element().querySelector('svg[role="img"]')).toBeNull();
+    expect(workingRows.nth(0).element().querySelector('[role="img"]')).toBeNull();
     await act(() =>
       persistClientSettingsPatch({ sidebarWorkingPanelDetail: "environment" }, async () => {}),
     );
+    await expect.element(workingRows.nth(0).getByRole("img", { name: "This Mac" })).toBeVisible();
     const search = screen.getByRole("combobox", { name: "Search threads" });
     const projects = screen.getByRole("combobox", { name: "Projects" });
-    await expect.element(workingRows.nth(0)).toHaveAccessibleName(`Thread 2, ${web.title}`);
-    await expect.element(workingRows.nth(1)).toHaveAccessibleName(`Thread 1, ${web.title}`);
-    await expect
-      .element(strip.getByText(web.title, { exact: true }).first())
-      .not.toBeInTheDocument();
-    await expect.element(projects).toBeVisible();
-    const stripElement = strip.element();
-    const header = stripElement.parentElement!;
-    header.style.width = "165px";
-    const stripBounds = stripElement.getBoundingClientRect();
-    const searchBounds = search.element().getBoundingClientRect();
-    const pencil = screen.getByRole("button", { name: "New thread" });
-    const pencilBounds = pencil.element().getBoundingClientRect();
-    const projectBounds = projects.element().getBoundingClientRect();
-    expect(stripBounds.top).toBeGreaterThanOrEqual(
-      Math.max(searchBounds.bottom, pencilBounds.bottom, projectBounds.bottom),
-    );
-    expect(stripBounds.left).toBeLessThan(searchBounds.left);
-    expect(projectBounds.right).toBe(pencilBounds.left);
-    expect(stripElement.scrollWidth).toBe(stripElement.clientWidth);
+    await expect.element(workingRows.nth(0)).toHaveAccessibleName(/Thread 2/);
+    await expect.element(workingRows.nth(1)).toHaveAccessibleName(/Thread 1/);
+    await expect.element(strip.getByText(web.title, { exact: true })).not.toBeInTheDocument();
+    expect(toggle.element().closest('[data-sidebar="content"]')).toBeNull();
+    expect(workingRows.nth(0).element().closest('[data-sidebar="content"]')).toBeNull();
+    expect(screen.getByRole("button", { name: /^Working\s*6$/ }).all()).toHaveLength(1);
 
-    header.style.removeProperty("width");
-    await expect.element(workingRows.nth(0).getByText("Thread 2", { exact: true })).toBeVisible();
-    const firstRow = workingRows.nth(0).element();
-    const restingBounds = firstRow.getBoundingClientRect();
-    const regularCard = screen.getByTestId("sidebar-row-card").first().element();
-    const regularContent = regularCard.parentElement!.querySelector<HTMLElement>(
-      '[style*="--sidebar-card-height"]',
-    )!;
-    const regularBounds = regularContent.getBoundingClientRect();
-    const regularPadding = getComputedStyle(regularContent);
-    const contentLeft = regularBounds.left + Number.parseFloat(regularPadding.paddingLeft);
-    const contentRight = regularBounds.right - Number.parseFloat(regularPadding.paddingRight);
-    expect(firstRow.firstElementChild!.getBoundingClientRect().left).toBe(contentLeft);
-    expect(firstRow.querySelector('svg[role="img"]')!.getBoundingClientRect().right).toBe(
-      contentRight,
-    );
+    await userEvent.click(workingRows.nth(0), { button: "right" });
+    await vi.waitFor(() => expect(show.mock.lastCall?.[2]).toBe("mouse"));
+    await expect.element(strip.getByRole("textbox", { name: "Thread title" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await toggle.click();
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect.element(workingRows.nth(0)).not.toBeInTheDocument();
+    await toggle.click();
+    await expect.element(workingRows.nth(0)).toHaveAccessibleName(/Thread 2/);
 
     await projects.click();
     await expect.element(screen.getByPlaceholder("Search projects...")).toBeVisible();
@@ -413,19 +403,10 @@ describe("sidebar numbered jumps", () => {
       await userEvent.keyboard("{/Meta}{Control>}");
       expect(strip.element().querySelector("kbd")).toBeNull();
       await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
-      expect(strip.element().getBoundingClientRect().top).toBeGreaterThan(searchBounds.bottom);
-      expect(projects.element().getBoundingClientRect().right).toBe(
-        pencil.element().getBoundingClientRect().left,
-      );
       await expect.element(workingRows.nth(0).getByText(web.title, { exact: true })).toBeVisible();
       await expect.element(workingRows.nth(3).getByText(web.title, { exact: true })).toBeVisible();
       const hints = [...strip.element().querySelectorAll("kbd")];
       expect(hints.map(({ textContent }) => textContent)).toEqual(["⌃1", "⌃2", "⌃7"]);
-      expect(firstRow.querySelector('svg[role="img"]')).toBeNull();
-      expect(workingRows.nth(3).element().querySelector('svg[role="img"]')).not.toBeNull();
-      expect(firstRow.getBoundingClientRect()).toEqual(restingBounds);
-      expect(firstRow.querySelector("kbd")!.getBoundingClientRect().right).toBe(contentRight);
-
       await userEvent.click(workingRows.nth(0).getByText("Thread 2", { exact: true }), {
         modifiers: ["Control"],
       });
@@ -434,7 +415,6 @@ describe("sidebar numbered jumps", () => {
       await expect
         .element(strip.getByText(web.title, { exact: true }).first())
         .not.toBeInTheDocument();
-      expect(firstRow.querySelector('svg[role="img"]')).not.toBeNull();
       await expect.element(workingRows.nth(0).getByText("Thread 2", { exact: true })).toBeVisible();
     }
     await vi.waitFor(() =>
@@ -1236,7 +1216,11 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarRowLayout: layout });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarRowLayout: layout,
+      sidebarWorkingShelfEnabled: false,
+    });
     const shortProject = project("web");
     const longName = "a-project-name-long-enough-to-crowd-any-line-it-is-placed-on";
     const remoteId = EnvironmentId.make("remote");
@@ -1341,8 +1325,6 @@ describe("sidebar thread card layout", () => {
         </div>
       </SidebarProvider>,
     );
-    const working = screen.getByRole("button", { name: "Working 1" });
-    if (working.element().getAttribute("aria-expanded") !== "true") await userEvent.click(working);
     for (const state of states) {
       await expect.element(screen.getByText(thread(state).title).first()).toBeVisible();
     }

@@ -26,6 +26,7 @@ import {
 import { msg, T, useGT, useMessages } from "gt-react";
 import { type ElementType, useState } from "react";
 
+import { cn } from "~/lib/utils";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
 import { useDebouncedValue } from "~/state/queries";
 import { type EnvironmentQueryTarget, usePullRequestFilterOptions } from "~/state/pullRequests";
@@ -69,6 +70,7 @@ export interface PullRequestFilterOption<Value extends string> {
   readonly value: Value;
   readonly label: string;
   readonly Icon: ElementType<{ className?: string }>;
+  readonly iconClassName?: string | undefined;
   readonly project?: ProjectFaviconProject;
   readonly unavailable?: string | undefined;
 }
@@ -81,7 +83,7 @@ export function PullRequestFilterOptionIcon<Value extends string>({
   return option.project ? (
     <ProjectFavicon project={option.project} className="size-3.5" />
   ) : (
-    <option.Icon aria-hidden className="size-3.5" />
+    <option.Icon aria-hidden className={cn("size-3.5", option.iconClassName)} />
   );
 }
 

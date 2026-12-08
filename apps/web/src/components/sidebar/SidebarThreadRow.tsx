@@ -216,7 +216,7 @@ export function JumpHintBadge(props: { label: string }) {
 export const JUMP_HINT_SLOT_CLASS_NAME =
   "[&>:not([data-jump-hint])]:invisible [&>:not([data-jump-hint])]:absolute";
 
-export function WorkingDuration(props: { environmentId: EnvironmentId; startedAt: string | null }) {
+function WorkingDuration(props: { environmentId: EnvironmentId; startedAt: string | null }) {
   const startedMs = props.startedAt !== null ? Date.parse(props.startedAt) : Number.NaN;
   if (Number.isNaN(startedMs)) return null;
   return <WorkingDurationLabel environmentId={props.environmentId} startedMs={startedMs} />;
@@ -369,7 +369,11 @@ function SidebarThreadTooltip({
         ) : null}
         {environmentLabel ? (
           <div className={cn("flex min-w-0 items-center gap-2", machineLabelColorClass)}>
-            <EnvironmentMachineIcon kind={environmentMachine} className="size-3 shrink-0" />
+            <EnvironmentMachineIcon
+              environmentId={thread.environmentId}
+              kind={environmentMachine}
+              className="size-3 shrink-0"
+            />
             <div className="min-w-0 truncate">{environmentLabel}</div>
           </div>
         ) : null}
@@ -656,7 +660,9 @@ type SidebarThreadRowProps = {
   thread: SidebarThreadSummary;
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
-  variant: "card" | "slim" | "folder" | "folder-multiline";
+  variant: "card" | "slim" | "folder" | "folder-multiline" | "working";
+  workingDetail?: "elapsed" | "environment" | undefined;
+  showWorkingProject?: boolean | undefined;
   layout: SidebarRowLayout;
   navigationParent?: string | undefined;
   variantAction: SidebarSweepAction;
@@ -1022,6 +1028,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   };
   const handleContextMenu = (event: ReactMouseEvent) => {
     event.preventDefault();
+    if (props.showWorkingProject && event.ctrlKey && event.button === 0) {
+      onThreadActivate(threadRef);
+      return;
+    }
     onContextMenu(threadRef, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event));
   };
   const handleKeyDown = (event: ReactKeyboardEvent) => {
@@ -1420,6 +1430,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const environmentIcon = (
     <EnvironmentMachineIcon
       aria-hidden
+      environmentId={thread.environmentId}
       kind={props.environmentMachine}
       className="size-3.5 shrink-0"
     />
@@ -1729,6 +1740,55 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     reservesWrappedTitle: titleWraps && !titleGrows,
   })}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
+
+  if (variant === "working") {
+    return (
+      <li data-thread-item={threadKey} {...sortableRootProps} {...(fileDropHandlers ?? {})}>
+        <div
+          ref={rowRef}
+          role="button"
+          tabIndex={0}
+          data-sidebar-row={threadKey}
+          data-sidebar-parent={props.navigationParent}
+          aria-label={accessibility.label}
+          aria-current={accessibility.current}
+          className={cn(rowSurfaceClassName, "flex h-7 items-center gap-2 px-2.5")}
+          onClick={handleClick}
+          onKeyDown={handleKeyDown}
+          onContextMenu={handleContextMenu}
+          onPointerDown={intentPrefetch.onPointerDown}
+          onPointerEnter={intentPrefetch.onPointerEnter}
+          onPointerLeave={intentPrefetch.onPointerLeave}
+        >
+          {projectFavicon}
+          {props.showWorkingProject && props.projectDisplayName ? (
+            <span className="max-w-[38%] shrink-0 truncate text-sidebar-muted-foreground">
+              {props.projectDisplayName}
+            </span>
+          ) : null}
+          {title}
+          {jumpHintLabel ? (
+            <Kbd className="ml-auto shrink-0" aria-hidden>
+              {jumpHintLabel}
+            </Kbd>
+          ) : (
+            <span className="ml-auto flex shrink-0 items-center text-xs">
+              {props.workingDetail === "environment" ? (
+                (compactEnvironment ?? environmentIcon)
+              ) : (
+                <span className="text-info-foreground">
+                  <WorkingDuration
+                    environmentId={thread.environmentId}
+                    startedAt={resolveWorkingStartedAt(thread)}
+                  />
+                </span>
+              )}
+            </span>
+          )}
+        </div>
+      </li>
+    );
+  }
 
   if (variant !== "card") {
     const multiline = variant === "folder-multiline";
