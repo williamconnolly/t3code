@@ -750,10 +750,10 @@ function createModifierHoldStore(
 }
 
 const threadJumpModifierHold = createModifierHoldStore(THREAD_JUMP_HINT_SHOW_DELAY_MS);
-const workingJumpModifierHold = createModifierHoldStore(THREAD_JUMP_HINT_SHOW_DELAY_MS, () => {
-  const { metaKey } = shortcutModifierStore.getSnapshot();
-  return metaKey;
-});
+const workingJumpModifierHold = createModifierHoldStore(
+  THREAD_JUMP_HINT_SHOW_DELAY_MS,
+  () => shortcutModifierStore.getSnapshot().ctrlKey,
+);
 
 function subscribeToThreadJumpHintInputs(listener: () => void): () => void {
   const unsubscribeHold = threadJumpModifierHold.subscribe(listener);
@@ -808,11 +808,12 @@ function subscribeToWorkingJumpHintInputs(listener: () => void): () => void {
 
 export function useWorkingJumpHintsVisible(enabled: boolean): boolean {
   return React.useSyncExternalStore(subscribeToWorkingJumpHintInputs, () => {
-    const { metaKey, shiftKey, altKey } = shortcutModifierStore.getSnapshot();
+    const { ctrlKey, metaKey, shiftKey, altKey } = shortcutModifierStore.getSnapshot();
     return (
       enabled &&
       workingJumpModifierHold.getSnapshot() &&
-      metaKey &&
+      ctrlKey &&
+      !metaKey &&
       !shiftKey &&
       !altKey &&
       isMacPlatform(navigator.platform) &&

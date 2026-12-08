@@ -77,9 +77,9 @@ vi.mock(import("../state/server"), async (original) => {
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+1", command: "thread.jump.1" },
     { key: "mod+2", command: "thread.jump.2" },
-    { key: "cmd+ctrl+1", command: "thread.jumpWorking.1", when: "isMac" },
-    { key: "cmd+ctrl+2", command: "thread.jumpWorking.2", when: "isMac" },
-    { key: "cmd+ctrl+7", command: "thread.jumpWorking.3", when: "isMac" },
+    { key: "ctrl+1", command: "thread.jumpWorking.1", when: "isMac" },
+    { key: "ctrl+2", command: "thread.jumpWorking.2", when: "isMac" },
+    { key: "ctrl+7", command: "thread.jumpWorking.3", when: "isMac" },
     { key: "mod+shift+[", command: "thread.previous" },
     { key: "f8", command: "thread.working.next" },
     { key: "f9", command: "thread.working.previous" },
@@ -356,20 +356,20 @@ describe("sidebar numbered jumps", () => {
     await expect.element(projects).toBeVisible();
     const stripElement = strip.element();
     const header = stripElement.parentElement!;
-    header.style.width = "240px";
+    header.style.width = "165px";
     const stripBounds = stripElement.getBoundingClientRect();
     const searchBounds = search.element().getBoundingClientRect();
     const pencil = screen.getByRole("button", { name: "New thread" });
     const pencilBounds = pencil.element().getBoundingClientRect();
     const projectBounds = projects.element().getBoundingClientRect();
-    expect(stripBounds.top).toBeGreaterThanOrEqual(pencilBounds.top - 2);
-    expect(stripBounds.bottom).toBeLessThanOrEqual(pencilBounds.bottom + 2);
-    expect(stripBounds.left).toBeGreaterThan(searchBounds.right);
-    expect(stripBounds.right).toBeLessThanOrEqual(projectBounds.left);
+    expect(stripBounds.top).toBeGreaterThanOrEqual(
+      Math.max(searchBounds.bottom, pencilBounds.bottom, projectBounds.bottom),
+    );
+    expect(stripBounds.left).toBeLessThan(searchBounds.left);
     expect(projectBounds.right).toBe(pencilBounds.left);
     expect(stripElement.scrollWidth).toBeGreaterThan(stripElement.clientWidth);
 
-    header.style.width = "365px";
+    header.style.width = "240px";
     expect(stripElement.scrollWidth).toBe(stripElement.clientWidth);
     header.style.removeProperty("width");
 
@@ -382,9 +382,11 @@ describe("sidebar numbered jumps", () => {
     {
       using _timers = fakeTimers();
       await userEvent.keyboard("{Meta>}");
+      await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
+      expect(strip.element().querySelector("kbd")).toBeNull();
+      await userEvent.keyboard("{/Meta}{Control>}");
       expect(strip.element().querySelector("kbd")).toBeNull();
       await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
-      const firstRow = workingIcons.nth(0).element();
       expect(strip.element().getBoundingClientRect().top).toBeGreaterThan(searchBounds.bottom);
       expect(projects.element().getBoundingClientRect().right).toBe(
         pencil.element().getBoundingClientRect().left,
@@ -393,13 +395,10 @@ describe("sidebar numbered jumps", () => {
       const hints = [...strip.element().querySelectorAll("kbd")];
       expect(hints.map(({ textContent }) => textContent)).toEqual(["1", "2", "7"]);
 
-      await userEvent.keyboard("{Control>}");
-      expect(workingIcons.nth(0).element()).toBe(firstRow);
-      await userEvent.keyboard("{/Control}");
       await userEvent.click(workingIcons.nth(0).getByText("Thread 2", { exact: true }), {
-        modifiers: ["Meta"],
+        modifiers: ["Control"],
       });
-      await userEvent.keyboard("{/Meta}");
+      await userEvent.keyboard("{/Control}");
       expect(strip.element().querySelector("kbd")).toBeNull();
     }
     await vi.waitFor(() =>
@@ -412,9 +411,9 @@ describe("sidebar numbered jumps", () => {
     );
 
     for (const [keys, target] of [
-      ["{Meta>}{Control>}1{/Control}{/Meta}", newer],
-      ["{Meta>}{Control>}2{/Control}{/Meta}", older],
-      ["{Meta>}{Control>}7{/Control}{/Meta}", overflowThreads[0]!],
+      ["{Control>}1{/Control}", newer],
+      ["{Control>}2{/Control}", older],
+      ["{Control>}7{/Control}", overflowThreads[0]!],
       ["{Meta>}1{/Meta}", inbox],
     ] as const) {
       await userEvent.keyboard(keys);

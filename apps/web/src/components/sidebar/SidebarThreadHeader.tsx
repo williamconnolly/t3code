@@ -199,6 +199,12 @@ export function SidebarThreadHeader({
                       aria-current={current}
                       isActive={current !== undefined}
                       onClick={onSelect}
+                      onContextMenu={(event) => {
+                        // macOS delivers a primary Ctrl-click as a context menu event.
+                        if (!showWorkingJumpHints || !event.ctrlKey || event.button !== 0) return;
+                        event.preventDefault();
+                        onSelect();
+                      }}
                       className={cn("shrink-0", !showWorkingJumpHints && "size-7")}
                     />
                   }
