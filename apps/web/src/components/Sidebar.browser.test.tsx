@@ -1,3 +1,10 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import appCss from "../index.css?inline";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import {
@@ -74,6 +81,8 @@ vi.mock(import("../state/server"), async (original) => {
     { key: "cmd+ctrl+2", command: "thread.jumpWorking.2", when: "isMac" },
     { key: "cmd+ctrl+7", command: "thread.jumpWorking.3", when: "isMac" },
     { key: "mod+shift+[", command: "thread.previous" },
+    { key: "f8", command: "thread.working.next" },
+    { key: "f9", command: "thread.working.previous" },
   ]);
   return { ...(await original()), primaryServerKeybindingsAtom: Atom.make(keybindings) };
 });
@@ -304,7 +313,10 @@ describe("sidebar numbered jumps", () => {
     vi.mocked(useProjects).mockReturnValue([web]);
     vi.mocked(useQuietThreadShells).mockReturnValue([older, inbox, newer, ...overflowThreads]);
     const threadRef = scopeThreadRef(web.environmentId, inbox.id);
-    vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef });
+    const routeModule = await vi.importActual<typeof import("../hooks/useThreadRouteTarget")>(
+      "../hooks/useThreadRouteTarget",
+    );
+    vi.mocked(useThreadRouteTarget).mockImplementation(routeModule.useThreadRouteTarget);
     vi.mocked(useHandleNewThread).mockReturnValue({
       activeDraftThread: null,
       activeThread: null,
@@ -315,11 +327,22 @@ describe("sidebar numbered jumps", () => {
       routeThreadRef: threadRef,
     });
 
-    await using screen = await render(
-      <SidebarProvider>
-        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-      </SidebarProvider>,
-    );
+    const root = createRootRoute({
+      component: () => (
+        <SidebarProvider>
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </SidebarProvider>
+      ),
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([
+        createRoute({ getParentRoute: () => root, path: "$environmentId/$threadId" }),
+      ]),
+      history: createMemoryHistory({ initialEntries: [`/${web.environmentId}/${inbox.id}`] }),
+    });
+    await router.load();
+    // Thread navigation reads params from the mounted router.
+    await using screen = await render(<RouterProvider router={router} />, { router: false });
     await expect
       .element(screen.getByRole("button", { name: /^Working\s*6$/ }))
       .toHaveAttribute("aria-expanded", "false");
@@ -380,12 +403,12 @@ describe("sidebar numbered jumps", () => {
       expect(strip.element().querySelector("kbd")).toBeNull();
     }
     await vi.waitFor(() =>
-      expect(screen.router!.state.location.pathname).toBe(`/${web.environmentId}/${newer.id}`),
+      expect(router.state.location.pathname).toBe(`/${web.environmentId}/${newer.id}`),
     );
 
     await workingIcons.nth(1).click();
     await vi.waitFor(() =>
-      expect(screen.router!.state.location.pathname).toBe(`/${web.environmentId}/${older.id}`),
+      expect(router.state.location.pathname).toBe(`/${web.environmentId}/${older.id}`),
     );
 
     for (const [keys, target] of [
@@ -396,7 +419,24 @@ describe("sidebar numbered jumps", () => {
     ] as const) {
       await userEvent.keyboard(keys);
       await vi.waitFor(() =>
-        expect(screen.router!.state.location.pathname).toBe(`/${web.environmentId}/${target.id}`),
+        expect(router.state.location.pathname).toBe(`/${web.environmentId}/${target.id}`),
+      );
+    }
+    const bottom = overflowThreads.at(-1)!;
+    const aboveBottom = overflowThreads.at(-2)!;
+    for (const [keys, target] of [
+      ["{F9}", bottom],
+      ["{F8}", bottom],
+      ["{F9}", aboveBottom],
+      ["{F8}", bottom],
+      ["{Meta>}1{/Meta}", inbox],
+      ["{F8}", newer],
+      ["{F9}", newer],
+      ["{F8}", older],
+    ] as const) {
+      await userEvent.keyboard(keys);
+      await vi.waitFor(() =>
+        expect(router.state.location.pathname, keys).toBe(`/${web.environmentId}/${target.id}`),
       );
     }
     await userEvent.fill(search, "Thread");

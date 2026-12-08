@@ -102,7 +102,7 @@ import {
   shortcutLabelForCommand,
   threadJumpCommandForIndex,
   threadJumpIndexFromCommand,
-  threadTraversalDirectionFromCommand,
+  threadTraversalFromCommand,
   workingThreadJumpIndexFromCommand,
 } from "../keybindings";
 import { isModelPickerOpen } from "../modelPickerVisibility";
@@ -3046,29 +3046,37 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         platform: navigator.platform,
         context: threadShortcutContext(routeThreadRef),
       });
-      const traversalDirection = threadTraversalDirectionFromCommand(command);
+      const traversal = threadTraversalFromCommand(command);
       const jumpIndex = threadJumpIndexFromCommand(command ?? "");
       const workingJumpIndex = workingThreadJumpIndexFromCommand(command);
-      if (traversalDirection === null && jumpIndex === null && workingJumpIndex === null) return;
+      if (traversal === null && jumpIndex === null && workingJumpIndex === null) return;
       if (isInsideConfirmation(event.target)) {
         event.preventDefault();
         return;
       }
       let targetRowKey: string | null = null;
-      if (traversalDirection !== null) {
+      if (traversal?.scope === "sidebar") {
         targetRowKey = resolveAdjacentThreadId({
           threadIds: orderedRowKeys,
           currentThreadId: routeRowKey,
-          direction: traversalDirection,
+          direction: traversal.direction,
         });
       } else if (jumpIndex !== null) {
         targetRowKey = orderedRowKeys[jumpIndex] ?? null;
       }
       const targetDraftId = targetRowKey === null ? undefined : draftIdByRowKey.get(targetRowKey);
-      const targetThread =
-        workingJumpIndex !== null
-          ? workingThreads[workingJumpIndex]
-          : threadByKey.get(targetRowKey ?? "");
+      let targetThread = threadByKey.get(targetRowKey ?? "");
+      if (traversal?.scope === "working") {
+        targetThread =
+          resolveAdjacentThreadId({
+            threadIds: workingThreads,
+            currentThreadId:
+              workingThreads.find((thread) => threadShellKey(thread) === routeRowKey) ?? null,
+            direction: traversal.direction,
+          }) ?? undefined;
+      } else if (workingJumpIndex !== null) {
+        targetThread = workingThreads[workingJumpIndex];
+      }
       if (targetDraftId === undefined && !targetThread) return;
       event.preventDefault();
       event.stopPropagation();

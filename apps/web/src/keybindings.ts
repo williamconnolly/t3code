@@ -312,11 +312,13 @@ export function workingThreadJumpIndexFromCommand(
   return index === -1 ? null : index;
 }
 
-export function threadTraversalDirectionFromCommand(
+export function threadTraversalFromCommand(
   command: string | null,
-): "previous" | "next" | null {
-  if (command === "thread.previous") return "previous";
-  if (command === "thread.next") return "next";
+): { scope: "sidebar" | "working"; direction: "previous" | "next" } | null {
+  if (command === "thread.previous") return { scope: "sidebar", direction: "previous" };
+  if (command === "thread.next") return { scope: "sidebar", direction: "next" };
+  if (command === "thread.working.previous") return { scope: "working", direction: "previous" };
+  if (command === "thread.working.next") return { scope: "working", direction: "next" };
   return null;
 }
 
@@ -327,7 +329,7 @@ export function isThreadNavigationShortcut(
 ): boolean {
   const command = resolveShortcutCommand(event, keybindings, options);
   return (
-    threadTraversalDirectionFromCommand(command) !== null ||
+    threadTraversalFromCommand(command) !== null ||
     threadJumpIndexFromCommand(command ?? "") !== null ||
     workingThreadJumpIndexFromCommand(command) !== null
   );
