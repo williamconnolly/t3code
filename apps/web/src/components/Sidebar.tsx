@@ -3154,9 +3154,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               keybindings={keybindings}
               routeThreadRef={routeThreadRef}
               workingThreads={
-                !isSearchingThreads &&
-                !projectScopeMenuState.open &&
-                scopedProjectGroups.length === 0
+                !isSearchingThreads && scopedProjectGroups.length === 0
                   ? workingThreads.map((thread) => {
                       const ref = scopeThreadRef(thread.environmentId, thread.id);
                       const key = scopedThreadKey(ref);

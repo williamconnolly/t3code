@@ -72,6 +72,7 @@ vi.mock(import("../state/server"), async (original) => {
     { key: "mod+2", command: "thread.jump.2" },
     { key: "cmd+ctrl+1", command: "thread.jumpWorking.1", when: "isMac" },
     { key: "cmd+ctrl+2", command: "thread.jumpWorking.2", when: "isMac" },
+    { key: "cmd+ctrl+7", command: "thread.jumpWorking.3", when: "isMac" },
     { key: "mod+shift+[", command: "thread.previous" },
   ]);
   return { ...(await original()), primaryServerKeybindingsAtom: Atom.make(keybindings) };
@@ -282,7 +283,7 @@ describe("sidebar numbered jumps", () => {
     };
     __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarWorkingShelfEnabled: true });
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
-    const web = project("web");
+    const web = { ...project("web"), title: "williamconnolly-t3code" };
     const inbox = threadShell(web.id, 0);
     const working = (index: number, updatedAt: string): EnvironmentThreadShell => ({
       ...threadShell(web.id, index),
@@ -327,27 +328,33 @@ describe("sidebar numbered jumps", () => {
     const workingIcons = strip.getByRole("button");
     const search = screen.getByRole("combobox", { name: "Search threads" });
     const projects = screen.getByRole("combobox", { name: "Projects" });
-    await expect.element(workingIcons.nth(0)).toHaveAccessibleName("Thread 2, web");
-    await expect.element(workingIcons.nth(1)).toHaveAccessibleName("Thread 1, web");
-    await expect.element(projects).not.toBeInTheDocument();
+    await expect.element(workingIcons.nth(0)).toHaveAccessibleName(`Thread 2, ${web.title}`);
+    await expect.element(workingIcons.nth(1)).toHaveAccessibleName(`Thread 1, ${web.title}`);
+    await expect.element(projects).toBeVisible();
     const stripElement = strip.element();
     const header = stripElement.parentElement!;
     header.style.width = "240px";
     const stripBounds = stripElement.getBoundingClientRect();
     const searchBounds = search.element().getBoundingClientRect();
-    const pencilBounds = screen
-      .getByRole("button", { name: "New thread" })
-      .element()
-      .getBoundingClientRect();
+    const pencil = screen.getByRole("button", { name: "New thread" });
+    const pencilBounds = pencil.element().getBoundingClientRect();
+    const projectBounds = projects.element().getBoundingClientRect();
     expect(stripBounds.top).toBeGreaterThanOrEqual(pencilBounds.top - 2);
     expect(stripBounds.bottom).toBeLessThanOrEqual(pencilBounds.bottom + 2);
     expect(stripBounds.left).toBeGreaterThan(searchBounds.right);
-    expect(stripBounds.right).toBeLessThanOrEqual(pencilBounds.left);
+    expect(stripBounds.right).toBeLessThanOrEqual(projectBounds.left);
+    expect(projectBounds.right).toBe(pencilBounds.left);
     expect(stripElement.scrollWidth).toBeGreaterThan(stripElement.clientWidth);
 
     header.style.width = "365px";
     expect(stripElement.scrollWidth).toBe(stripElement.clientWidth);
     header.style.removeProperty("width");
+
+    await projects.click();
+    await expect.element(screen.getByPlaceholder("Search projects...")).toBeVisible();
+    await expect.element(strip).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(projects).toHaveAttribute("aria-expanded", "false");
 
     {
       using _timers = fakeTimers();
@@ -356,8 +363,12 @@ describe("sidebar numbered jumps", () => {
       await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
       const firstRow = workingIcons.nth(0).element();
       expect(strip.element().getBoundingClientRect().top).toBeGreaterThan(searchBounds.bottom);
-      expect(firstRow.textContent).toMatch(/webThread 2⌃⌘1$/);
-      expect(workingIcons.nth(1).element().textContent).toMatch(/webThread 1⌃⌘2$/);
+      expect(projects.element().getBoundingClientRect().right).toBe(
+        pencil.element().getBoundingClientRect().left,
+      );
+      await expect.element(strip.getByText("williamconno…", { exact: true }).first()).toBeVisible();
+      const hints = [...strip.element().querySelectorAll("kbd")];
+      expect(hints.map(({ textContent }) => textContent)).toEqual(["1", "2", "7"]);
 
       await userEvent.keyboard("{Control>}");
       expect(workingIcons.nth(0).element()).toBe(firstRow);
@@ -380,6 +391,7 @@ describe("sidebar numbered jumps", () => {
     for (const [keys, target] of [
       ["{Meta>}{Control>}1{/Control}{/Meta}", newer],
       ["{Meta>}{Control>}2{/Control}{/Meta}", older],
+      ["{Meta>}{Control>}7{/Control}{/Meta}", overflowThreads[0]!],
       ["{Meta>}1{/Meta}", inbox],
     ] as const) {
       await userEvent.keyboard(keys);
