@@ -57,6 +57,28 @@ Configure `t3` on npm with GitHub Actions Trusted Publishing for `.github/workfl
 
 ### Knightley releases (Apple Silicon)
 
+#### Local builds and installs
+
+When asked to consolidate branches for a Knightley build, refresh the fork's
+`origin/main` and check the changes each branch would add. A branch can still
+appear unmerged after its changes were squash-merged. Integrate the branches
+that add reviewed, ready work, in dependency order, and leave archived branches
+and standalone preview or publishing workflows out of the consolidation. Return
+the canonical checkout to `main` before building and verify it matches the fork.
+
+Use the queued installer documented in `~/projects/dotfiles/apps/t3code/README.md`.
+Run `t3-build` to package the canonical checkout and queue it on the current Mac.
+To reuse a build on another Mac, transfer the complete signed app bundle and run
+`t3-install "/path/to/T3 Code Knightley.app" --sha256 DIGEST` on that Mac, using
+the source bundle's `Contents/Resources/app.asar` SHA-256 as the digest.
+
+After the installer reports **Queued**, quit Knightley normally. Wait for
+**Installed Knightley** in the printed log, then reopen it from `/Applications`.
+The installer restores the prior bundle if verification fails and removes it
+after a successful swap. Keep local builds off the published release feed.
+
+#### Published releases
+
 Build the fork with the Knightley bundle identity and its stable feed:
 
 ```sh
