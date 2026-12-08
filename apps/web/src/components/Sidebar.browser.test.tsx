@@ -364,12 +364,20 @@ describe("sidebar numbered jumps", () => {
     if (toggle.element().getAttribute("aria-expanded") !== "true") await toggle.click();
     const strip = screen.getByRole("group", { name: "Working" });
     const workingRows = strip.getByRole("button");
-    await expect.element(workingRows.nth(0).getByText(/^\d+(?:h \d+m|[ms])$/)).toBeVisible();
-    expect(workingRows.nth(0).element().querySelector('[role="img"]')).toBeNull();
+    const elapsedTime = workingRows.nth(0).getByText(/^\d+(?:h \d+m|[ms])$/);
+    const environmentIcon = workingRows.nth(0).getByRole("img", { name: "This Mac" });
+    await expect.element(elapsedTime).toBeVisible();
+    await expect.element(environmentIcon).toBeVisible();
+    await act(() =>
+      persistClientSettingsPatch({ sidebarWorkingPanelDetail: "elapsed" }, async () => {}),
+    );
+    await expect.element(environmentIcon).not.toBeInTheDocument();
+    await expect.element(elapsedTime).toBeVisible();
     await act(() =>
       persistClientSettingsPatch({ sidebarWorkingPanelDetail: "environment" }, async () => {}),
     );
-    await expect.element(workingRows.nth(0).getByRole("img", { name: "This Mac" })).toBeVisible();
+    await expect.element(elapsedTime).not.toBeInTheDocument();
+    await expect.element(environmentIcon).toBeVisible();
     const search = screen.getByRole("combobox", { name: "Search threads" });
     const projects = screen.getByRole("combobox", { name: "Projects" });
     await expect.element(workingRows.nth(0)).toHaveAccessibleName(/Thread 2/);

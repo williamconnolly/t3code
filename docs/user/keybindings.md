@@ -40,7 +40,7 @@ Remap under **Copy Link or Thread** and **Copy Number** in **Settings → Keybin
 
 Working threads appear below the sidebar toolbar. On macOS, hold `Ctrl` to see project names and shortcuts. Use `Ctrl+1` through `Ctrl+9` to open the corresponding thread, or click its row.
 
-Use **Settings → Appearance → Sidebar thread rows → Customize** to choose elapsed time or the environment icon under **Working panel detail**.
+Working threads show elapsed time and the environment icon. To show only one, use **Settings → Appearance → Sidebar thread rows → Customize** and choose under **Working panel detail**.
 
 Use **Add keybinding** in **Settings → Keybindings** to assign **Thread: Next in Working** and **Thread: Previous in Working**. From outside Working, Next opens the first thread and Previous opens the last. In the macOS desktop app, free or remap **Preview: Toggle** and **Pull Request: Copy Number** to use `Cmd+Shift+J` for Next and `Cmd+Shift+K` for Previous.
 
