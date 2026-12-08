@@ -165,7 +165,7 @@ export function SidebarThreadHeader({
         <div
           role="group"
           aria-label={gt("Working", { $context: "sidebar section" })}
-          className="scrollbar-gutter-both flex max-h-[40vh] min-w-0 flex-col gap-0.5 overflow-y-auto overscroll-y-contain"
+          className="flex max-h-[40vh] min-w-0 flex-col gap-0.5 overflow-y-auto overscroll-y-contain [scrollbar-width:none]"
         >
           {workingThreads.map(
             (
@@ -214,7 +214,7 @@ export function SidebarThreadHeader({
                     </span>
                   ) : null}
                   <span className="min-w-0 flex-1 truncate text-sidebar-foreground">{title}</span>
-                  <span className="flex min-w-6 shrink-0 items-center justify-center">
+                  <span className="flex min-w-6 shrink-0 items-center justify-end">
                     {shortcutLabel ? <Kbd aria-hidden>{shortcutLabel}</Kbd> : environmentIcon}
                   </span>
                 </SharedTooltipTrigger>

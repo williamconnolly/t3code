@@ -373,7 +373,18 @@ describe("sidebar numbered jumps", () => {
     await expect.element(workingRows.nth(0).getByText("Thread 2", { exact: true })).toBeVisible();
     const firstRow = workingRows.nth(0).element();
     const restingBounds = firstRow.getBoundingClientRect();
-    expect(firstRow.querySelector('svg[role="img"]')).not.toBeNull();
+    const regularCard = screen.getByTestId("sidebar-row-card").first().element();
+    const regularContent = regularCard.parentElement!.querySelector<HTMLElement>(
+      '[style*="--sidebar-card-height"]',
+    )!;
+    const regularBounds = regularContent.getBoundingClientRect();
+    const regularPadding = getComputedStyle(regularContent);
+    const contentLeft = regularBounds.left + Number.parseFloat(regularPadding.paddingLeft);
+    const contentRight = regularBounds.right - Number.parseFloat(regularPadding.paddingRight);
+    expect(firstRow.firstElementChild!.getBoundingClientRect().left).toBe(contentLeft);
+    expect(firstRow.querySelector('svg[role="img"]')!.getBoundingClientRect().right).toBe(
+      contentRight,
+    );
 
     await projects.click();
     await expect.element(screen.getByPlaceholder("Search projects...")).toBeVisible();
@@ -399,6 +410,7 @@ describe("sidebar numbered jumps", () => {
       expect(firstRow.querySelector('svg[role="img"]')).toBeNull();
       expect(workingRows.nth(3).element().querySelector('svg[role="img"]')).not.toBeNull();
       expect(firstRow.getBoundingClientRect()).toEqual(restingBounds);
+      expect(firstRow.querySelector("kbd")!.getBoundingClientRect().right).toBe(contentRight);
 
       await userEvent.click(workingRows.nth(0).getByText("Thread 2", { exact: true }), {
         modifiers: ["Control"],
