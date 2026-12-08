@@ -280,7 +280,7 @@ describe("sidebar numbered jumps", () => {
     );
   });
 
-  it("uses Working order while the section is collapsed and keeps Cmd jumps global", async () => {
+  it("keeps the Working panel open, reveals project names on Ctrl, and preserves jump order", async () => {
     using stack = new DisposableStack();
     const style = document.createElement("style");
     style.textContent = appCss;
@@ -353,6 +353,9 @@ describe("sidebar numbered jumps", () => {
     const projects = screen.getByRole("combobox", { name: "Projects" });
     await expect.element(workingRows.nth(0)).toHaveAccessibleName(`Thread 2, ${web.title}`);
     await expect.element(workingRows.nth(1)).toHaveAccessibleName(`Thread 1, ${web.title}`);
+    await expect
+      .element(strip.getByText(web.title, { exact: true }).first())
+      .not.toBeInTheDocument();
     await expect.element(projects).toBeVisible();
     const stripElement = strip.element();
     const header = stripElement.parentElement!;
@@ -404,7 +407,8 @@ describe("sidebar numbered jumps", () => {
       expect(projects.element().getBoundingClientRect().right).toBe(
         pencil.element().getBoundingClientRect().left,
       );
-      await expect.element(strip.getByText("williamconno…", { exact: true }).first()).toBeVisible();
+      await expect.element(workingRows.nth(0).getByText(web.title, { exact: true })).toBeVisible();
+      await expect.element(workingRows.nth(3).getByText(web.title, { exact: true })).toBeVisible();
       const hints = [...strip.element().querySelectorAll("kbd")];
       expect(hints.map(({ textContent }) => textContent)).toEqual(["⌃1", "⌃2", "⌃7"]);
       expect(firstRow.querySelector('svg[role="img"]')).toBeNull();
@@ -417,6 +421,9 @@ describe("sidebar numbered jumps", () => {
       });
       await userEvent.keyboard("{/Control}");
       expect(strip.element().querySelector("kbd")).toBeNull();
+      await expect
+        .element(strip.getByText(web.title, { exact: true }).first())
+        .not.toBeInTheDocument();
       expect(firstRow.querySelector('svg[role="img"]')).not.toBeNull();
       await expect.element(workingRows.nth(0).getByText("Thread 2", { exact: true })).toBeVisible();
     }

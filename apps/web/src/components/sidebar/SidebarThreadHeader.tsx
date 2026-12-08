@@ -21,13 +21,6 @@ import { Kbd } from "../ui/kbd";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-const projectNameSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
-function compactProjectName(name: string): string {
-  const characters = Array.from(projectNameSegmenter.segment(name), ({ segment }) => segment);
-  return characters.length <= 13 ? name : `${characters.slice(0, 12).join("")}…`;
-}
-
 interface WorkingThreadHeaderItem {
   key: string;
   label: string;
@@ -208,12 +201,14 @@ export function SidebarThreadHeader({
                   }
                 >
                   {icon}
-                  {projectName ? (
+                  {showWorkingJumpHints && projectName ? (
                     <span className="max-w-[38%] shrink-0 truncate font-normal text-sidebar-muted-foreground">
-                      {compactProjectName(projectName)}
+                      {projectName}
                     </span>
                   ) : null}
-                  <span className="min-w-0 flex-1 truncate text-sidebar-foreground">{title}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-sidebar-foreground">
+                    {title}
+                  </span>
                   <span className="flex min-w-6 shrink-0 items-center justify-end">
                     {shortcutLabel ? <Kbd aria-hidden>{shortcutLabel}</Kbd> : environmentIcon}
                   </span>

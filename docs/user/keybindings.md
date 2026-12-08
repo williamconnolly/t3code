@@ -38,7 +38,7 @@ Remap under **Copy Link or Thread** and **Copy Number** in **Settings → Keybin
 
 ## Jump to a working thread
 
-Working threads appear below the sidebar toolbar. On macOS, hold `Ctrl` to see each shortcut. Use `Ctrl+1` through `Ctrl+9` to open the corresponding thread, or click its row.
+Working threads appear below the sidebar toolbar. On macOS, hold `Ctrl` to see project names and shortcuts. Use `Ctrl+1` through `Ctrl+9` to open the corresponding thread, or click its row.
 
 Use **Add keybinding** in **Settings → Keybindings** to assign **Thread: Next in Working** and **Thread: Previous in Working**. From outside Working, Next opens the first thread and Previous opens the last. In the macOS desktop app, free or remap **Preview: Toggle** and **Pull Request: Copy Number** to use `Cmd+Shift+J` for Next and `Cmd+Shift+K` for Previous.
 
