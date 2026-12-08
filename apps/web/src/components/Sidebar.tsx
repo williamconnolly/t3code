@@ -1037,7 +1037,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
-  const workingPanelDetail = useClientSettings((settings) => settings.sidebarWorkingPanelDetail);
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
@@ -3169,7 +3168,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         thread={thread}
         variant={rowVariant}
         layout={rowLayout}
-        workingDetail={section === "working" ? workingPanelDetail : undefined}
         showWorkingProject={section === "working" && showWorkingJumpHints}
         navigationParent={
           folderRow ??

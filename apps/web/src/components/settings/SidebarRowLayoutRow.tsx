@@ -34,7 +34,6 @@ import {
 import { createPortal } from "react-dom";
 import { useAtomValue } from "@effect/atom-react";
 import { ProviderInstanceId } from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 
 import * as Schema from "effect/Schema";
 
@@ -118,15 +117,8 @@ export function SidebarRowLayoutRow() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const storedLayout = useClientSettings((settings) => settings.sidebarRowLayout);
-  const workingPanelDetail = useClientSettings((settings) => settings.sidebarWorkingPanelDetail);
-  const isDefault =
-    isDefaultSidebarRowLayout(resolveSidebarRowLayout(storedLayout)) &&
-    workingPanelDetail === DEFAULT_CLIENT_SETTINGS.sidebarWorkingPanelDetail;
-  const reset = () =>
-    updateClientSettings({
-      sidebarRowLayout: storedSidebarRowLayout(DEFAULT_SIDEBAR_ROW_LAYOUT),
-      sidebarWorkingPanelDetail: DEFAULT_CLIENT_SETTINGS.sidebarWorkingPanelDetail,
-    });
+  const isDefault = isDefaultSidebarRowLayout(resolveSidebarRowLayout(storedLayout));
+  const reset = () => saveLayout(DEFAULT_SIDEBAR_ROW_LAYOUT);
   const doneRef = useRef<HTMLButtonElement>(null);
   const sensorRef = useRef<SidebarPointerSensor | null>(null);
   return (
@@ -374,7 +366,6 @@ function SidebarRowLayoutEditor({
         <div aria-live="polite" className="sr-only">
           {announcement}
         </div>
-        <WorkingPanelDetailChoice />
         <section className="flex flex-col gap-2">
           <PreviewSidebar layout={layout} />
         </section>
@@ -912,41 +903,6 @@ function RowHeightChoice(props: { layout: SidebarRowLayout }) {
             {choice === "same" ? gt("Same height") : gt("Fit each thread")}
           </label>
         ))}
-      </RadioGroup>
-    </section>
-  );
-}
-
-function WorkingPanelDetailChoice() {
-  const gt = useGT();
-  const detail = useClientSettings((settings) => settings.sidebarWorkingPanelDetail);
-  return (
-    <section className="flex flex-col gap-2">
-      <span id="sidebar-working-panel-detail-label" className="text-xs text-muted-foreground">
-        {gt("Working panel detail")}
-      </span>
-      <RadioGroup
-        aria-labelledby="sidebar-working-panel-detail-label"
-        value={detail}
-        onValueChange={(value) => {
-          if (value === "elapsed" || value === "environment" || value === "both") {
-            void updateClientSettings({ sidebarWorkingPanelDetail: value });
-          }
-        }}
-        className="flex-row flex-wrap"
-      >
-        <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <Radio value="elapsed" />
-          {gt("Elapsed time")}
-        </label>
-        <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <Radio value="environment" />
-          {gt("Environment icon")}
-        </label>
-        <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <Radio value="both" />
-          {gt("Both", { $context: "show both elapsed time and environment icon" })}
-        </label>
       </RadioGroup>
     </section>
   );

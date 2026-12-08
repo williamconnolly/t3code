@@ -36,7 +36,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 
-import type { ClientSettings, TimestampFormat } from "@t3tools/contracts/settings";
+import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
   AlarmClockIcon,
   AlarmClockOffIcon,
@@ -661,7 +661,6 @@ type SidebarThreadRowProps = {
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
   variant: "card" | "slim" | "folder" | "folder-multiline" | "working";
-  workingDetail?: ClientSettings["sidebarWorkingPanelDetail"] | undefined;
   showWorkingProject?: boolean | undefined;
   layout: SidebarRowLayout;
   navigationParent?: string | undefined;
@@ -1742,7 +1741,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
 
   if (variant === "working") {
-    const workingDetail = props.workingDetail ?? "elapsed";
     return (
       <li data-thread-item={threadKey} {...sortableRootProps} {...(fileDropHandlers ?? {})}>
         <div
@@ -1774,15 +1772,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             </Kbd>
           ) : (
             <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs">
-              {workingDetail === "elapsed" ? null : (compactEnvironment ?? environmentIcon)}
-              {workingDetail === "environment" ? null : (
-                <span className="text-info-foreground">
-                  <WorkingDuration
-                    environmentId={thread.environmentId}
-                    startedAt={resolveWorkingStartedAt(thread)}
-                  />
-                </span>
-              )}
+              <span className="text-info-foreground">
+                <WorkingDuration
+                  environmentId={thread.environmentId}
+                  startedAt={resolveWorkingStartedAt(thread)}
+                />
+              </span>
+              {compactEnvironment ?? environmentIcon}
             </span>
           )}
         </div>

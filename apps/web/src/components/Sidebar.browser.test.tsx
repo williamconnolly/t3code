@@ -36,11 +36,7 @@ import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { makeThreadFixture } from "../test-fixtures";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
-import {
-  __setClientSettingsForTests,
-  getClientSettings,
-  persistClientSettingsPatch,
-} from "../hooks/useSettings";
+import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { useProjects, useServerConfigs, useQuietThreadShells } from "../state/entities";
 import {
@@ -364,20 +360,14 @@ describe("sidebar numbered jumps", () => {
     if (toggle.element().getAttribute("aria-expanded") !== "true") await toggle.click();
     const strip = screen.getByRole("group", { name: "Working" });
     const workingRows = strip.getByRole("button");
-    await expect.element(workingRows.nth(0).getByText(/^\d+(?:h \d+m|[ms])$/)).toBeVisible();
-    expect(workingRows.nth(0).element().querySelector('[role="img"]')).toBeNull();
-    await act(() =>
-      persistClientSettingsPatch({ sidebarWorkingPanelDetail: "environment" }, async () => {}),
-    );
-    await expect.element(workingRows.nth(0).getByRole("img", { name: "This Mac" })).toBeVisible();
     const firstWorkingRow = workingRows.nth(0);
     const elapsedTime = firstWorkingRow.getByText(/^\d+(?:h \d+m|[ms])$/);
-    await expect.element(elapsedTime).not.toBeInTheDocument();
-    await act(() =>
-      persistClientSettingsPatch({ sidebarWorkingPanelDetail: "both" }, async () => {}),
-    );
-    await expect.element(firstWorkingRow.getByRole("img", { name: "This Mac" })).toBeVisible();
+    const environmentIcon = firstWorkingRow.getByRole("img", { name: "This Mac" });
     await expect.element(elapsedTime).toBeVisible();
+    await expect.element(environmentIcon).toBeVisible();
+    expect(environmentIcon.element().getBoundingClientRect().left).toBeGreaterThan(
+      elapsedTime.element().getBoundingClientRect().left,
+    );
     const search = screen.getByRole("combobox", { name: "Search threads" });
     const projects = screen.getByRole("combobox", { name: "Projects" });
     await expect.element(workingRows.nth(0)).toHaveAccessibleName(/Thread 2/);
