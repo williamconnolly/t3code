@@ -14,12 +14,19 @@ import {
 } from "react";
 
 import { cn } from "~/lib/utils";
-import { shortcutLabelForCommand } from "../../keybindings";
+import { effectiveShortcutsForCommand, formatShortcutLabel } from "../../keybindings";
 import { threadShortcutContext, useWorkingJumpHintsVisible } from "../Sidebar.logic";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+const projectNameSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+function compactProjectName(name: string): string {
+  const characters = Array.from(projectNameSegmenter.segment(name), ({ segment }) => segment);
+  return characters.length <= 13 ? name : `${characters.slice(0, 12).join("")}…`;
+}
 
 interface WorkingThreadHeaderItem {
   key: string;
@@ -138,21 +145,28 @@ export function SidebarThreadHeader({
         >
           {workingThreads.map(
             ({ key, label, current, projectName, title, icon, onSelect }, index) => {
-              const shortcut = showWorkingJumpHints
-                ? shortcutLabelForCommand(
-                    keybindings,
-                    WORKING_THREAD_JUMP_KEYBINDING_COMMANDS[index] ?? null,
-                    shortcutOptions,
-                  )
-                : null;
+              const command = WORKING_THREAD_JUMP_KEYBINDING_COMMANDS[index];
+              const shortcut =
+                showWorkingJumpHints && command
+                  ? effectiveShortcutsForCommand(keybindings, command, shortcutOptions)[0]
+                  : null;
               return (
                 <SharedTooltipTrigger
                   key={key}
-                  label={label}
+                  label={
+                    shortcut ? (
+                      <>
+                        {label} <Kbd>{formatShortcutLabel(shortcut)}</Kbd>
+                      </>
+                    ) : (
+                      label
+                    )
+                  }
                   render={
                     <SidebarMenuButton
                       type="button"
-                      size={showWorkingJumpHints ? "sm" : "icon"}
+                      size={showWorkingJumpHints ? "xs" : "icon"}
+                      animateLayout={false}
                       aria-label={label}
                       aria-current={current}
                       isActive={current !== undefined}
@@ -164,15 +178,15 @@ export function SidebarThreadHeader({
                   {icon}
                   {showWorkingJumpHints && projectName ? (
                     <span className="max-w-[38%] shrink-0 truncate font-normal text-sidebar-muted-foreground">
-                      {projectName}
+                      {compactProjectName(projectName)}
                     </span>
                   ) : null}
                   {showWorkingJumpHints ? (
                     <span className="min-w-0 flex-1 truncate text-sidebar-foreground">{title}</span>
                   ) : null}
-                  {shortcut ? (
+                  {shortcut && /^[0-9]$/.test(shortcut.key) ? (
                     <Kbd aria-hidden className="shrink-0">
-                      {shortcut}
+                      {shortcut.key}
                     </Kbd>
                   ) : null}
                 </SharedTooltipTrigger>
@@ -180,33 +194,33 @@ export function SidebarThreadHeader({
             },
           )}
         </div>
-      ) : hasProjects ? (
-        projectScope
       ) : null}
-      <SidebarHeaderIconButton
-        label={gt("New thread")}
-        className="order-1"
-        tooltip={
-          showNewThreadInProjectHint ? (
-            <span className="flex flex-col gap-0.5">
-              <span>{newThreadLabel}</span>
-              <span className="text-muted-foreground">
-                {newThreadInProjectShortcutLabel
-                  ? gt("New thread in current project: Shift+click ({shortcut})", {
-                      shortcut: newThreadInProjectShortcutLabel,
-                    })
-                  : gt("New thread in current project: Shift+click")}
+      <div className="order-1 flex shrink-0 items-center">
+        {hasProjects ? projectScope : null}
+        <SidebarHeaderIconButton
+          label={gt("New thread")}
+          tooltip={
+            showNewThreadInProjectHint ? (
+              <span className="flex flex-col gap-0.5">
+                <span>{newThreadLabel}</span>
+                <span className="text-muted-foreground">
+                  {newThreadInProjectShortcutLabel
+                    ? gt("New thread in current project: Shift+click ({shortcut})", {
+                        shortcut: newThreadInProjectShortcutLabel,
+                      })
+                    : gt("New thread in current project: Shift+click")}
+                </span>
               </span>
-            </span>
-          ) : (
-            newThreadLabel
-          )
-        }
-        disabled={newThreadDisabled}
-        onClick={onNewThread}
-      >
-        <SquarePenIcon />
-      </SidebarHeaderIconButton>
+            ) : (
+              newThreadLabel
+            )
+          }
+          disabled={newThreadDisabled}
+          onClick={onNewThread}
+        >
+          <SquarePenIcon />
+        </SidebarHeaderIconButton>
+      </div>
     </div>
   );
 }

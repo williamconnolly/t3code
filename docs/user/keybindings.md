@@ -40,6 +40,8 @@ Remap under **Copy Link or Thread** and **Copy Number** in **Settings → Keybin
 
 On macOS, hold `Cmd` to see working threads below sidebar search. Use `Cmd+Ctrl+1` through `Cmd+Ctrl+9` to open the corresponding thread, or click its row.
 
+Use **Add keybinding** in **Settings → Keybindings** to assign **Thread: Next in Working** and **Thread: Previous in Working**. From outside Working, Next opens the first thread and Previous opens the last. Both commands work with Working collapsed. In the macOS desktop app, free or remap **Preview: Toggle** and **Pull Request: Copy Number** to use `Cmd+Shift+J` for Next and `Cmd+Shift+K` for Previous.
+
 ## Find
 
 - **Current thread** (`chat.find`, default `mod+f` outside terminals/previews): Searches all messages and plans in the thread (requires an up-to-date server). Use `Enter` / `Shift+Enter` to step through matches and `Esc` to close.
@@ -82,7 +84,7 @@ Combine with `!`, `&&`, `||`, and parentheses:
 
 > Tip: `mod+1`–`mod+9` default to `isDesktop` so they don't hijack browser tabs. Remove that condition in Settings if you want thread jumps on web.
 
-On macOS desktop, `Ctrl+1`–`Ctrl+9` open threads in Working in sidebar order, even when Working is collapsed. Remap **Thread: Jump to Working** commands in **Settings → Keybindings**.
+On macOS, `Cmd+Ctrl+1`–`Cmd+Ctrl+9` open threads in Working in sidebar order, even when Working is collapsed. Hold `Cmd` to see the shortcut digits. Remap **Thread: Jump to Working** commands in **Settings → Keybindings**.
 
 ## Precedence
 
