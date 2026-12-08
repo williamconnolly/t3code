@@ -52,7 +52,7 @@ export function PullRequestCompactFilterMenu<Value extends string>({
         className={cn("min-w-0", className)}
       >
         {iconOnly ? (
-          <current.Icon aria-hidden className="size-4" />
+          <current.Icon aria-hidden className={cn("size-4", current.iconClassName)} />
         ) : triggerLabel ? (
           <>
             {triggerIcon}

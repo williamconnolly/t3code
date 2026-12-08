@@ -73,6 +73,7 @@ export function ThreadMovedDivider(props: {
   const endpoint = (environment: NonNullable<typeof from>) => (
     <View className="max-w-full flex-row items-center gap-1.5">
       <EnvironmentMachineSymbol
+        environmentId={environment.environmentId}
         kind={resolveEnvironmentMachineKind(environment.serverConfig)}
         size={12}
         tintColorClassName="accent-foreground-muted"

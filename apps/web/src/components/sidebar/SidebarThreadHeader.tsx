@@ -1,11 +1,6 @@
 import { useGT } from "gt-react";
 import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
-  WORKING_THREAD_JUMP_KEYBINDING_COMMANDS,
-  type ResolvedKeybindingsConfig,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
-import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -14,30 +9,13 @@ import {
 } from "react";
 
 import { cn } from "~/lib/utils";
-import { shortcutLabelForCommand } from "../../keybindings";
-import { threadShortcutContext, useWorkingJumpHintsVisible } from "../Sidebar.logic";
 import { Button } from "../ui/button";
-import { Kbd } from "../ui/kbd";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-
-interface WorkingThreadHeaderItem {
-  key: string;
-  label: string;
-  current: "page" | undefined;
-  projectName: string | null;
-  title: string;
-  icon: ReactNode;
-  detail: ReactNode;
-  onSelect: () => void;
-}
 
 export interface SidebarThreadHeaderProps {
   hasProjects: boolean;
   projectScope: ReactNode;
-  workingThreads: WorkingThreadHeaderItem[];
-  keybindings: ResolvedKeybindingsConfig;
-  routeThreadRef: ScopedThreadRef | null;
   onNewThread: (event: ReactMouseEvent) => void;
   newThreadDisabled: boolean;
   newThreadShortcutLabel: string | null | undefined;
@@ -56,9 +34,6 @@ export interface SidebarThreadHeaderProps {
 export function SidebarThreadHeader({
   hasProjects,
   projectScope,
-  workingThreads,
-  keybindings,
-  routeThreadRef,
   onNewThread,
   newThreadDisabled,
   newThreadShortcutLabel,
@@ -74,10 +49,6 @@ export function SidebarThreadHeader({
   onClearSearch,
 }: SidebarThreadHeaderProps) {
   const gt = useGT();
-  const showWorkingJumpHints = useWorkingJumpHintsVisible(workingThreads.length > 0);
-  const shortcutOptions = showWorkingJumpHints
-    ? { context: threadShortcutContext(routeThreadRef) }
-    : undefined;
   const resultsVisible = isSearching && searchResultCount > 0;
   // Shrinking results can remove the active option; never leave aria-activedescendant pointing at it.
   const activeResultExists = resultsVisible && activeSearchResultIndex < searchResultCount;
@@ -154,67 +125,6 @@ export function SidebarThreadHeader({
           </SidebarHeaderIconButton>
         </div>
       </div>
-      {workingThreads.length > 0 ? (
-        <div
-          role="group"
-          aria-label={gt("Working", { $context: "sidebar section" })}
-          className="flex max-h-[40vh] min-w-0 flex-col gap-0.5 overflow-y-auto overscroll-y-contain [scrollbar-width:none]"
-        >
-          {workingThreads.map(
-            ({ key, label, current, projectName, title, icon, detail, onSelect }, index) => {
-              const command = WORKING_THREAD_JUMP_KEYBINDING_COMMANDS[index];
-              const shortcutLabel = showWorkingJumpHints
-                ? shortcutLabelForCommand(keybindings, command ?? null, shortcutOptions)
-                : null;
-              return (
-                <SharedTooltipTrigger
-                  key={key}
-                  label={
-                    shortcutLabel ? (
-                      <>
-                        {label} <Kbd>{shortcutLabel}</Kbd>
-                      </>
-                    ) : (
-                      label
-                    )
-                  }
-                  render={
-                    <SidebarMenuButton
-                      type="button"
-                      size="xs"
-                      animateLayout={false}
-                      aria-label={label}
-                      aria-current={current}
-                      isActive={current !== undefined}
-                      onClick={onSelect}
-                      onContextMenu={(event) => {
-                        // macOS delivers a primary Ctrl-click as a context menu event.
-                        if (!showWorkingJumpHints || !event.ctrlKey || event.button !== 0) return;
-                        event.preventDefault();
-                        onSelect();
-                      }}
-                      className="shrink-0"
-                    />
-                  }
-                >
-                  {icon}
-                  {showWorkingJumpHints && projectName ? (
-                    <span className="max-w-[38%] shrink-0 truncate font-normal text-sidebar-muted-foreground">
-                      {projectName}
-                    </span>
-                  ) : null}
-                  <span className="min-w-0 flex-1 truncate text-sm text-sidebar-foreground">
-                    {title}
-                  </span>
-                  <span className="flex min-w-6 shrink-0 items-center justify-end">
-                    {shortcutLabel ? <Kbd aria-hidden>{shortcutLabel}</Kbd> : detail}
-                  </span>
-                </SharedTooltipTrigger>
-              );
-            },
-          )}
-        </div>
-      ) : null}
     </div>
   );
 }

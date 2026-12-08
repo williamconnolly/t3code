@@ -322,6 +322,7 @@ function ThreadMovedRow(props: {
   const endpoint = (environment: NonNullable<typeof from>) => (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <EnvironmentMachineIcon
+        environmentId={environment.environmentId}
         kind={machines.get(environment.environmentId) ?? "server"}
         className="size-3 shrink-0"
       />

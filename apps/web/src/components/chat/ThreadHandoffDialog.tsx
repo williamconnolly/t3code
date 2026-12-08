@@ -149,6 +149,7 @@ function ThreadHandoffDialog({
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex min-w-0 items-center gap-1.5 font-medium">
                       <EnvironmentMachineIcon
+                        environmentId={option.environmentId}
                         kind={machines.get(option.environmentId) ?? "server"}
                         className="size-3.5 shrink-0"
                       />

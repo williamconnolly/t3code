@@ -64,6 +64,7 @@ import {
 } from "./pullRequestListPreferences";
 import { SavedViewsMenu } from "../SavedViewsMenu";
 import { PULL_REQUEST_SAVED_VIEWS, pullRequestSavedViewPatch } from "./pullRequestSavedViews";
+import { projectIconColorClassName } from "../../projectIconColors";
 import { environmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PullRequestDetailPanel } from "./PullRequestDetailPanel";
 import {
@@ -1372,11 +1373,15 @@ export function PullRequestsPage() {
   ];
   const serverMenuOptions: ReadonlyArray<PullRequestFilterOption<string>> = [
     { value: "", label: gt("All servers"), Icon: LayersIcon },
-    ...capableEnvironments.map((environment) => ({
-      value: environment.environmentId,
-      label: environment.label,
-      Icon: environmentMachineIcon(resolveEnvironmentMachineKind(environment.serverConfig)),
-    })),
+    ...capableEnvironments.map((environment) => {
+      const color = environment.serverConfig?.settings.environmentIconColor;
+      return {
+        value: environment.environmentId,
+        label: environment.label,
+        Icon: environmentMachineIcon(resolveEnvironmentMachineKind(environment.serverConfig)),
+        iconClassName: color ? projectIconColorClassName(color) : undefined,
+      };
+    }),
   ];
   const sortMenu = (
     <PullRequestCompactFilterMenu
