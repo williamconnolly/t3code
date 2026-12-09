@@ -4273,6 +4273,9 @@ export default function ChatView(props: ChatViewProps) {
                     contextWindow: activeContextWindow,
                   }}
                   taskList={findLatestTaskList(serverProjection)}
+                  {...(isServerThread && canOperateThread && !activeEnvironmentUnavailable
+                    ? { onSendTaskCaptureRequest: sendAppMessageStable }
+                    : {})}
                 />
 
                 <PullRequestThreadDialogHost

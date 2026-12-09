@@ -13242,5 +13242,9 @@
   "82162fac3b32921d": "게스트는 {days}일 동안 실시간으로 스레드를 보고 승인을 요청할 메시지를 제안할 수 있습니다.",
   "47a980b28739953d": "이 호스트는 게스트가 메시지를 제안할 수 있는 일회용 링크를 만들었습니다.",
   "170024092befb7c0": "소유자에게 새 링크를 요청하세요.",
-  "79e3d439788c4c37": "스레드 보기"
+  "79e3d439788c4c37": "스레드 보기",
+  "e7326fb047ec2bc9": "To-do capture requested",
+  "fc9e6b4d4dd98cc1": "Could not request to-do capture",
+  "16d7a96ddd95073f": "Save as to-do: {task}",
+  "fd2b8923e9d7c1fa": "Save as to-do"
 }
