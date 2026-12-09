@@ -131,11 +131,40 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
       when: "composerFocus && draftThreadRoute",
     },
   },
+  {
+    id: "thread.next:cmd+arrowup",
+    alongside: { key: "mod+shift+]", command: "thread.next" },
+    rule: {
+      key: "cmd+arrowup",
+      command: "thread.next",
+      when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+    },
+  },
+  {
+    id: "thread.previous:cmd+arrowdown",
+    alongside: { key: "mod+shift+[", command: "thread.previous" },
+    rule: {
+      key: "cmd+arrowdown",
+      command: "thread.previous",
+      when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+    },
+  },
 ];
 
 const WORKING_THREAD_JUMP_MIGRATION = "thread.jumpWorking:inherit-defaults";
+const SCROLL_TO_END_FOCUS_MIGRATION = "thread.scrollToEnd:threadPanelFocus";
+const LEGACY_SCROLL_TO_END = {
+  key: "mod+arrowdown",
+  command: "thread.scrollToEnd",
+  when: "!terminalFocus && !previewFocus && (composerFocus || !editableFocus)",
+} as const satisfies KeybindingRule;
+const SCOPED_SCROLL_TO_END = {
+  ...LEGACY_SCROLL_TO_END,
+  when: `!(isMac && threadPanelFocus) && ${LEGACY_SCROLL_TO_END.when}`,
+};
 const DEFAULT_KEYBINDING_MIGRATION_IDS = [
   WORKING_THREAD_JUMP_MIGRATION,
+  SCROLL_TO_END_FOCUS_MIGRATION,
   ...LATE_DEFAULT_KEYBINDINGS.map((late) => late.id),
 ];
 
@@ -562,9 +591,18 @@ const make = Effect.gen(function* () {
         return;
       }
       const migrateWorkingJumps = !appliedMigrationIds.has(WORKING_THREAD_JUMP_MIGRATION);
-      const customConfig = migrateWorkingJumps
+      let customConfig = migrateWorkingJumps
         ? inheritWorkingThreadJumpDefaults(runtimeConfig.keybindings)
         : runtimeConfig.keybindings;
+      const migrateScrollToEnd = !appliedMigrationIds.has(SCROLL_TO_END_FOCUS_MIGRATION);
+      const hasLegacyScrollToEnd =
+        migrateScrollToEnd &&
+        customConfig.some((rule) => isSameKeybindingRule(rule, LEGACY_SCROLL_TO_END));
+      if (hasLegacyScrollToEnd) {
+        customConfig = customConfig.map((rule) =>
+          isSameKeybindingRule(rule, LEGACY_SCROLL_TO_END) ? SCOPED_SCROLL_TO_END : rule,
+        );
+      }
       const existingCommands = new Set(customConfig.map((entry) => entry.command));
       const missingDefaults: KeybindingRule[] = [];
       const shortcutConflictWarnings: Array<{
@@ -638,17 +676,22 @@ const make = Effect.gen(function* () {
           commands: skippedDefaults.map((rule) => rule.command),
         });
       }
-      if (defaultsToAppend.length > 0 || customConfig.length !== runtimeConfig.keybindings.length) {
+      if (
+        defaultsToAppend.length > 0 ||
+        hasLegacyScrollToEnd ||
+        customConfig.length !== runtimeConfig.keybindings.length
+      ) {
         yield* writeConfigAtomically([...defaultsToAppend, ...customConfig]);
       }
       const settledLateDefaults = pendingLateDefaults.filter(
         (late) => !skippedDefaults.includes(late.rule),
       );
-      if (settledLateDefaults.length > 0 || migrateWorkingJumps) {
+      if (settledLateDefaults.length > 0 || migrateWorkingJumps || migrateScrollToEnd) {
         yield* recordAppliedMigrations([
           ...appliedMigrationIds,
           ...settledLateDefaults.map((late) => late.id),
           ...(migrateWorkingJumps ? [WORKING_THREAD_JUMP_MIGRATION] : []),
+          ...(migrateScrollToEnd ? [SCROLL_TO_END_FOCUS_MIGRATION] : []),
         ]);
       }
       yield* Cache.invalidate(resolvedConfigCache, resolvedConfigCacheKey);

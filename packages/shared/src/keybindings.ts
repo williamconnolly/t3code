@@ -152,7 +152,17 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   {
     key: "mod+arrowdown",
     command: "thread.scrollToEnd",
-    when: "!terminalFocus && !previewFocus && (composerFocus || !editableFocus)",
+    when: "!(isMac && threadPanelFocus) && !terminalFocus && !previewFocus && (composerFocus || !editableFocus)",
+  },
+  {
+    key: "cmd+arrowup",
+    command: "thread.next",
+    when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+  },
+  {
+    key: "cmd+arrowdown",
+    command: "thread.previous",
+    when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
   },
   { key: "mod+z", command: "thread.undo", when: "!terminalFocus && !editableFocus" },
   ...THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({

@@ -389,6 +389,13 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
         { key: "mod+alt+enter", command: "composer.sendBackground", when },
         { key: "mod+[", command: "navigation.back", when: "!terminalFocus" },
         { key: "mod+]", command: "navigation.forward", when: "!terminalFocus" },
+        { key: "mod+shift+[", command: "thread.previous" },
+        { key: "mod+shift+]", command: "thread.next" },
+        {
+          key: "mod+arrowdown",
+          command: "thread.scrollToEnd",
+          when: "!terminalFocus && !previewFocus && (composerFocus || !editableFocus)",
+        },
       ] as const;
       const migratedRules = Effect.map(readKeybindingsConfig(keybindingsConfigPath), (rules) =>
         rules.filter((entry) => existing.some((rule) => rule.command === entry.command)),
@@ -404,7 +411,21 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
           when: "!terminalFocus && (isMac || isWeb)",
         },
         { key: "mod+enter", command: "composer.sendBackground", when },
-        ...existing,
+        {
+          key: "cmd+arrowup",
+          command: "thread.next",
+          when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+        },
+        {
+          key: "cmd+arrowdown",
+          command: "thread.previous",
+          when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+        },
+        ...existing.slice(0, -1),
+        {
+          ...existing[5],
+          when: "!(isMac && threadPanelFocus) && !terminalFocus && !previewFocus && (composerFocus || !editableFocus)",
+        },
       ]);
 
       yield* writeKeybindingsConfig(keybindingsConfigPath, existing);
@@ -425,6 +446,8 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
         },
         { key: "alt+arrowleft", command: "navigation.back" },
         { key: "alt+arrowright", command: "navigation.forward" },
+        { key: "cmd+k", command: "thread.previous" },
+        { key: "ctrl+e", command: "thread.scrollToEnd" },
       ] as const;
       yield* writeKeybindingsConfig(keybindingsConfigPath, custom);
 
