@@ -2834,15 +2834,17 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   wslRuntimeBundled = false,
   arch?: typeof BuildArch.Type,
 ) {
-  const knightley = platform === "mac" && (yield* KNIGHTLEY_BUILD);
+  const knightley = platform !== "linux" && (yield* KNIGHTLEY_BUILD);
+  const windowsKnightley = knightley && platform === "win";
   const productName = knightley ? KNIGHTLEY_NAME : resolveDesktopProductName(version);
+  const knightleyArtifactName = windowsKnightley
+    ? "t3code-knightley-${version}-win-${arch}.${ext}"
+    : "t3code-knightley-${version}-${arch}.${ext}";
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: knightley ? "dev.willconnolly.t3code" : DESKTOP_APP_ID,
     productName,
-    artifactName: knightley
-      ? "t3code-knightley-${version}-${arch}.${ext}"
-      : "T3-Code-${version}-${arch}.${ext}",
+    artifactName: knightley ? knightleyArtifactName : "T3-Code-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -2880,13 +2882,15 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "linux" ? LINUX_BROWSER_SECRET_EXTRA_RESOURCES : []),
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
-      ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
+      ...(platform === "win" && !windowsKnightley && wslRuntimeBundled
+        ? WSL_RUNTIME_EXTRA_RESOURCES
+        : []),
     ],
   };
   const updateChannel = resolveDesktopUpdateChannel(version);
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
-  if (!isDesktopPreviewVersion(version)) {
+  if (!windowsKnightley && !isDesktopPreviewVersion(version)) {
     const genericFeedUrl = yield* Config.schema(
       Schema.String.check(
         Schema.makeFilter(
@@ -3072,6 +3076,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       signExts: [".node", ".dll"],
       // Resource editing sets product icons even when code signing is disabled.
       signAndEditExecutable: true,
+      ...(windowsKnightley && !signed ? { signExecutable: false } : {}),
     };
     if (signed && (yield* HostProcess.Platform) === "win32") {
       winConfig.azureSignOptions = yield* AzureTrustedSigningOptionsConfig;
@@ -3720,6 +3725,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const path = yield* Path.Path;
   const fs = yield* FileSystem.FileSystem;
   const hostPlatform = yield* HostProcess.Platform;
+  const knightley = options.platform !== "linux" && (yield* KNIGHTLEY_BUILD);
+  const wslRuntime = knightley ? undefined : options.wslRuntime;
   if (hostPlatform === "linux" && options.platform === "linux") {
     yield* preflightLinuxDesktopBuild(options.arch);
   }
@@ -3731,7 +3738,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       arch: options.arch,
       bundlesWslRuntime: bundlesWslRuntime({
         platform: options.platform,
-        runtimeArchivePath: options.wslRuntime,
+        runtimeArchivePath: wslRuntime,
       }),
     });
   }
@@ -3958,7 +3965,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const stageProdResourcesDir = path.join(stageAppDir, "apps/desktop/prod-resources");
   yield* fs.copy(stageResourcesDir, stageProdResourcesDir);
 
-  const knightley = options.platform === "mac" && (yield* KNIGHTLEY_BUILD);
   const configuredMacPasskeySigning =
     options.platform === "mac" && options.signed && !knightley
       ? yield* Effect.try({
@@ -4045,7 +4051,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
             provisioningProfilePath: macPasskeySigning.provisioningProfilePath,
           }
         : undefined,
-      bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime }),
+      bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: wslRuntime }),
       options.arch,
     ),
     dependencies: stageDependencies,
@@ -4109,11 +4115,11 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     path.join(stageProdResourcesDir, "cursor-sdk"),
   );
   if (
-    options.wslRuntime !== undefined &&
-    bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime })
+    wslRuntime !== undefined &&
+    bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: wslRuntime })
   ) {
     yield* stageWslRuntimeArchive({
-      sourceArchivePath: options.wslRuntime,
+      sourceArchivePath: wslRuntime,
       archivePath: path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE.from),
       hashPath: path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_HASH_EXTRA_RESOURCE.from),
     });
@@ -4208,12 +4214,12 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   if (options.platform === "win") {
     yield* validateWindowsPackagedPayload({
       stageDistDir,
-      appExecutableName: `${resolveDesktopProductName(appVersion)}.exe`,
+      appExecutableName: `${knightley ? KNIGHTLEY_NAME : resolveDesktopProductName(appVersion)}.exe`,
       targetArch: options.arch,
       appVersion,
       expectWslRuntime: bundlesWslRuntime({
         platform: options.platform,
-        runtimeArchivePath: options.wslRuntime,
+        runtimeArchivePath: wslRuntime,
       }),
       verbose: options.verbose,
     });

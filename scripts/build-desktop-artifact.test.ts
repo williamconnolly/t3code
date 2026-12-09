@@ -610,6 +610,39 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  it.effect("packages Knightley for native Windows without an update feed or WSL runtime", () =>
+    Effect.gen(function* () {
+      const release = yield* createBuildConfig(
+        "win",
+        "zip",
+        "0.2.4",
+        false,
+        false,
+        undefined,
+        undefined,
+        true,
+        "x64",
+      );
+      assert.equal(release.appId, "dev.willconnolly.t3code");
+      assert.equal(release.productName, "T3 Code Knightley");
+      assert.equal(release.artifactName, "t3code-knightley-${version}-win-${arch}.${ext}");
+      assert.isNull(release.publish);
+      assert.propertyVal(release.win, "signExecutable", false);
+      assert.notInclude(JSON.stringify(release.extraResources), "wsl-runtime");
+    }).pipe(
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromEnv({
+            env: {
+              T3CODE_DESKTOP_KNIGHTLEY: "true",
+              T3CODE_DESKTOP_UPDATE_FEED_URL: "https://willc.sh/releases/t3code-knightley/updates/",
+            },
+          }),
+        ),
+      ),
+    ),
+  );
+
   it.effect("unpacks web fonts and device models for macOS differential updates", () =>
     Effect.gen(function* () {
       for (const [platform, target] of [

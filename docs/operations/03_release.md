@@ -55,7 +55,7 @@ Configure `t3` on npm with GitHub Actions Trusted Publishing for `.github/workfl
 - **Variables:** `APPLE_TEAM_ID`, optional `CLERK_PASSKEY_RP_DOMAINS`.
 - The packager only enables passkey entitlements (`keychain-access-groups`, `com.apple.developer.web-browser.public-key-credential`) present in the provisioning profile; regenerate and re-upload `MACOS_PROVISIONING_PROFILE` after Apple approves managed capabilities. Complete Clerk AASA setup per [Connect setup](./02_connect-setup.md#desktop-passkeys).
 
-### Knightley releases (Apple Silicon)
+### Knightley releases (Apple Silicon and Windows x64)
 
 #### Local builds and installs
 
@@ -79,7 +79,12 @@ after a successful swap. Keep local builds off the published release feed.
 
 #### Published releases
 
-Build the fork with the Knightley bundle identity and its stable feed:
+Queue the fork branch and full commit SHA with the Mac mini's release agent.
+Each release builds an Apple Silicon DMG and updater ZIP and a native Windows
+x64 ZIP from that commit under the same version. The agent requires all three
+assets before publishing the GitHub release.
+
+The macOS packager uses the Knightley bundle identity and its stable feed:
 
 ```sh
 T3CODE_DESKTOP_KNIGHTLEY=true \
@@ -90,10 +95,29 @@ vp run dist:desktop:artifact --platform mac --arch arm64 --target dmg --build-ve
 Sign both the bundled app and the outer DMG with the same Developer ID as the
 preceding Knightley release. Verify the DMG signature before submitting it for
 notarization. Staple the accepted DMG, then staple the app from inside it and
-archive it as the update ZIP. Publish both under `/releases/t3code-knightley/VERSION/` and verify
-the public downloads. Publish `updates/latest-mac.yml` last, using the ZIP's
-final size and base64 SHA-512. Update the `t3code-knightley` cask with the DMG's
-final SHA-256.
+archive it as the update ZIP.
+
+The Mac mini cross-compiles the Windows resource monitor with `cargo-xwin`
+and the `x86_64-pc-windows-msvc` Rust target. It packages the desktop and
+server bundles already built for the same version:
+
+```sh
+cargo xwin build --locked --release --manifest-path native/resource-monitor/Cargo.toml \
+  --target x86_64-pc-windows-msvc
+T3CODE_DESKTOP_KNIGHTLEY=true T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR=true \
+vp run dist:desktop:artifact --platform win --arch x64 --target zip --skip-build \
+  --build-version VERSION
+```
+
+Publish all three assets and their SHA-256 sidecars to the same
+`knightley-vVERSION` GitHub release and verify the public downloads. On Windows,
+extract `t3code-knightley-VERSION-win-x64.zip` and launch `T3 Code Knightley.exe`.
+The ZIP is unsigned, uses the native Windows backend, and is updated by
+downloading a fresh ZIP.
+
+Update the `t3code-knightley` cask with the DMG's final SHA-256. Publish
+`updates/latest-mac.yml` last, using the macOS updater ZIP's verified size and
+base64 SHA-512.
 
 ### Azure Trusted Signing (Windows)
 
