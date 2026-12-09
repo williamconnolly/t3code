@@ -178,16 +178,24 @@ const shareThreadFor = Effect.fn(function* (threadId: ThreadId) {
     creationSource: "web",
   });
   const guestShares = yield* GuestShareService.GuestShareService;
-  const { url } = yield* guestShares.create({ threadId });
+  const { url, share } = yield* guestShares.create({ threadId });
   assert.isTrue(url.startsWith("https://env.t3.test/guest#"));
   const credential = url.slice(url.indexOf("#") + 1);
-  return { orchestrator, guestShares, credential };
+  return { orchestrator, guestShares, credential, share };
 });
 const shareThread = shareThreadFor(threadId);
 
-it.effect("spends an invite once and ends the guest stream when the owner stops sharing", () =>
+it.effect("spends an existing single-use invite once and ends its stream on revoke", () =>
   Effect.gen(function* () {
-    const { orchestrator, guestShares, credential } = yield* shareThread;
+    const { orchestrator, guestShares, credential, share } = yield* shareThread;
+    yield* orchestrator.dispatch({
+      type: "thread.guest-share.open",
+      commandId: CommandId.make("restore-legacy-guest-link"),
+      threadId,
+      shareId: share.id,
+      host: share.host,
+      expiresAt: share.expiresAt,
+    });
     const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
     const again = yield* Effect.exit(guestShares.redeem({ credential, name: "Eve" }));
     assert.isTrue(Exit.isFailure(again));
@@ -275,15 +283,14 @@ it.effect("streams a reusable viewer link to several guests and revokes all of t
   }).pipe(Effect.provide(layerTest)),
 );
 
-it.effect("keeps named requests private until the owner sends them from a reusable link", () =>
+it.effect("defaults an old client's link to reusable and keeps named requests private", () =>
   Effect.gen(function* () {
-    const { orchestrator, guestShares } = yield* shareThread;
-    const { url, share } = yield* guestShares.create({ threadId, reusable: true });
+    const { orchestrator, guestShares, credential, share } = yield* shareThread;
+    assert.isTrue(share.reusable);
     assert.equal(
       Date.parse(share.expiresAt) - Date.parse(share.createdAt),
       7 * 24 * 60 * 60 * 1000,
     );
-    const credential = url.slice(url.indexOf("#") + 1);
     assert.equal((yield* Effect.flip(guestShares.redeem({ credential }))).reason, "invalid");
     const [alice, bob, otherAlice] = yield* Effect.all(
       [
