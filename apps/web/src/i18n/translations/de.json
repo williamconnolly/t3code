@@ -13313,5 +13313,8 @@
   "e7326fb047ec2bc9": "To-do capture requested",
   "fc9e6b4d4dd98cc1": "Could not request to-do capture",
   "16d7a96ddd95073f": "Save as to-do: {task}",
-  "fd2b8923e9d7c1fa": "Save as to-do"
+  "fd2b8923e9d7c1fa": "Save as to-do",
+  "6d71cb94b72179d9": "{guestName} kann Textnachrichten direkt senden",
+  "f7ae36d436beca9d": "Senden und diesem Browser vertrauen",
+  "86291f84642c2ad0": "Textnachrichten werden direkt gesendet"
 }

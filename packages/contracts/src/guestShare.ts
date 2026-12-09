@@ -68,6 +68,7 @@ export const ThreadGuestShare = Schema.Struct({
   guestName: Schema.NullOr(TrimmedNonEmptyString),
   viewOnly: Schema.optional(Schema.Literal(true)),
   reusable: Schema.optional(Schema.Literal(true)),
+  trustedBrowser: Schema.optional(Schema.NullOr(GuestParticipant)),
   messages: Schema.Array(ThreadGuestMessage),
 });
 export type ThreadGuestShare = typeof ThreadGuestShare.Type;
@@ -77,6 +78,15 @@ export const guestShareDurationDays = (share: Pick<ThreadGuestShare, "createdAt"
 
 export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
   share?.messages.filter((message) => message.status === "pending").length ?? 0;
+
+export const guestBrowserCanSendDirectly = (
+  share: ThreadGuestShare | null | undefined,
+  participant: GuestParticipant | undefined,
+): boolean =>
+  share?.reusable === true &&
+  !share.viewOnly &&
+  participant !== undefined &&
+  share.trustedBrowser?.sessionId === participant.sessionId;
 
 export const GuestShareCreateInput = Schema.Struct({
   threadId: ThreadId,
@@ -131,6 +141,7 @@ export const GuestSubmitRequest = Schema.Struct({
       of reaching the new one. */
   shareId: GuestShareId,
   text: TrimmedString.check(Schema.isMaxLength(GUEST_MESSAGE_MAX_LENGTH)),
+  requestId: Schema.optional(Schema.String.check(Schema.isUUID())),
 });
 export type GuestSubmitRequest = typeof GuestSubmitRequest.Type;
 

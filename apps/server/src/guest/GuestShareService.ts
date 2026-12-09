@@ -526,12 +526,18 @@ const make = Effect.gen(function* () {
       return yield* new GuestShareAccessError({ reason: "empty" });
     }
     const attachments = yield* storeUploads(thread.id, uploads);
+    const submitId =
+      request.requestId !== undefined && participant !== undefined && attachments.length === 0
+        ? yield* signer
+            .sign(`guest-submit:${share.id}:${participant.sessionId}:${request.requestId}`)
+            .pipe(Effect.orDie)
+        : yield* random.uuidV4();
     yield* dispatchGuestCommand({
       type: "thread.guest-message.submit",
-      commandId: yield* commandId("submit"),
+      commandId: CommandId.make(`server:guest-share:submit:${submitId}`),
       threadId: thread.id,
       shareId: share.id,
-      guestMessageId: GuestMessageId.make(yield* random.uuidV4()),
+      guestMessageId: GuestMessageId.make(submitId),
       text: request.text,
       ...(participant === undefined ? {} : { participant }),
       ...(attachments.length === 0 ? {} : { attachments }),

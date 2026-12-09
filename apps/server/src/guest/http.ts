@@ -165,6 +165,7 @@ export const readSubmission = Effect.gen(function* () {
   const text = parts.text ?? "";
   const fields = yield* decodeSubmit({
     shareId: parts.shareId,
+    requestId: parts.requestId,
     // Form data sends every line break as CRLF; the textarea gave the guest LF.
     text: typeof text === "string" ? text.replaceAll("\r\n", "\n") : text,
   }).pipe(Effect.option);

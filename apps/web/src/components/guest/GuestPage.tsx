@@ -35,7 +35,7 @@ import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useTheme } from "~/hooks/useTheme";
-import { cn } from "~/lib/utils";
+import { cn, randomUUID } from "~/lib/utils";
 import { ComposerControl, ComposerControlIcon } from "../chat/ComposerControl";
 import type { ExpandedImagePreview } from "../chat/ExpandedImagePreview";
 import { GuestMessageAttachments } from "../chat/GuestMessageAttachments";
@@ -152,11 +152,10 @@ async function fetchGuestHistoryPage(
   }
 }
 
-/** Resolves to null on success, or to a message the guest can read. */
 async function postGuest(
   path: "redeem" | `messages?${string}`,
   body: typeof GuestRedeemRequest.Encoded | FormData,
-): Promise<string | null> {
+): Promise<{ readonly message: string; readonly uncertain: boolean } | null> {
   try {
     const response = await fetch(
       `${GUEST_ROUTE_PREFIX}/${path}`,
@@ -170,12 +169,15 @@ async function postGuest(
     );
     if (response.ok) return null;
     const json: unknown = await response.json().catch(() => null);
-    return Option.match(decodeErrorBody(json), {
-      onNone: () => m(msg("Something went wrong. Try again.")),
-      onSome: ({ message }) => message,
-    });
+    return {
+      message: Option.match(decodeErrorBody(json), {
+        onNone: () => m(msg("Something went wrong. Try again.")),
+        onSome: ({ message }) => message,
+      }),
+      uncertain: response.status >= 500,
+    };
   } catch {
-    return m(msg("Could not reach the server."));
+    return { message: m(msg("Could not reach the server.")), uncertain: true };
   }
 }
 
@@ -372,7 +374,7 @@ function JoinForm({
     );
     setSubmitting(false);
     if (failure === null) onJoined();
-    else setError(failure);
+    else setError(failure.message);
   };
   return (
     <form className="m-auto flex w-full max-w-xs flex-col gap-3 p-6" onSubmit={submit}>
@@ -411,7 +413,7 @@ function JoinForm({
 
 /** The owner's timeline, read-only, with the guest's own messages and composer below it. */
 function GuestThread({
-  view: { shareId, title, expiresAt, messages, model, viewOnly },
+  view: { shareId, title, expiresAt, messages, model, viewOnly, canSendDirectly },
   projection,
   awaitingRowIds,
   historyControls,
@@ -467,7 +469,12 @@ function GuestThread({
           {({ scrollToEnd }) =>
             viewOnly ? null : (
               <div className={cn(LANE, "shrink-0 pb-4")}>
-                <GuestComposer shareId={shareId} model={model} onSent={scrollToEnd} />
+                <GuestComposer
+                  shareId={shareId}
+                  model={model}
+                  canSendDirectly={canSendDirectly === true}
+                  onSent={scrollToEnd}
+                />
               </div>
             )
           }
@@ -584,10 +591,12 @@ function StagedImage({ file }: { readonly file: File }) {
 function GuestComposer({
   shareId,
   model,
+  canSendDirectly,
   onSent,
 }: {
   readonly shareId: GuestShareView["shareId"];
   readonly model: GuestThreadModel;
+  readonly canSendDirectly: boolean;
   /** The guest's own message comes into view even if they had scrolled up, as the owner's does. */
   readonly onSent: () => void;
 }) {
@@ -599,6 +608,7 @@ function GuestComposer({
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nextFileKey = useRef(0);
+  const retry = useRef<{ readonly text: string; readonly requestId: string } | null>(null);
   const { resolvedTheme } = useTheme();
   const addFiles = (added: ReadonlyArray<File>) => {
     if (added.length === 0) return;
@@ -621,13 +631,20 @@ function GuestComposer({
     const form = new FormData();
     form.append("shareId", shareId);
     form.append("text", trimmed);
+    if (sentFiles.length === 0) {
+      if (retry.current?.text !== trimmed) {
+        retry.current = { text: trimmed, requestId: randomUUID() };
+      }
+      form.append("requestId", retry.current.requestId);
+    }
     for (const staged of sentFiles) form.append("file", staged.file, staged.file.name);
     const failure = await postGuest(
       `messages?${GUEST_SHARE_PARAM}=${encodeURIComponent(shareId)}`,
       form,
     );
     setSending(false);
-    setError(failure);
+    setError(failure?.message ?? null);
+    if (!failure?.uncertain) retry.current = null;
     // Keep anything typed or attached while the request was in flight.
     if (failure === null) {
       onSent();
@@ -740,7 +757,11 @@ function GuestComposer({
           </p>
         ) : (
           <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-            <T>The owner approves each message</T>
+            {canSendDirectly && files.length === 0 ? (
+              <T>Text messages send directly</T>
+            ) : (
+              <T>The owner approves each message</T>
+            )}
           </p>
         )}
         <button

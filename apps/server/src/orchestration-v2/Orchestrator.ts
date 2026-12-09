@@ -170,6 +170,7 @@ import { EventSinkV2 } from "./EventSink.ts";
 import {
   decideGuestMessageSend,
   guestShareAfterCancelledSend,
+  isDirectGuestSubmission,
   releasedGuestAttachmentIds,
   withoutGuestAttribution,
   decideGuestShareCommand,
@@ -4538,6 +4539,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       });
     }
     if (decided.success === thread) return;
+    if (
+      command.type === "thread.guest-message.submit" &&
+      isDirectGuestSubmission(command, decided.success.guestShare)
+    ) {
+      return decided.success;
+    }
     yield* emit(
       events,
       command,
@@ -4549,6 +4556,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       payload: decided.success,
     });
     yield* releaseGuestAttachments(command, thread.guestShare, decided.success.guestShare, effects);
+    return decided.success;
   });
 
   // Emitted before the message so the send and the status change commit together, and so
@@ -4558,9 +4566,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     guestMessageId: GuestMessageId,
     thread: OrchestrationV2AppThread,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+    direct = false,
   ) {
     const now = yield* DateTime.now;
-    const decided = decideGuestMessageSend({ thread, guestMessageId, now });
+    const decided = decideGuestMessageSend({
+      thread,
+      guestMessageId,
+      now,
+      trustBrowser: command.trustGuestBrowser === true,
+      direct,
+    });
     if (Result.isFailure(decided)) {
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
@@ -16813,10 +16828,43 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.guest-share.open":
       case "thread.guest-share.redeem":
       case "thread.guest-share.close":
-      case "thread.guest-message.submit":
       case "thread.guest-message.dismiss":
         yield* dispatchGuestShare(command, events, effects);
         break;
+      case "thread.guest-message.submit": {
+        const submitted = yield* dispatchGuestShare(command, events, effects);
+        if (submitted === undefined || !isDirectGuestSubmission(command, submitted.guestShare)) {
+          break;
+        }
+        yield* refuseNativeSubagentMessage(command);
+        yield* refuseMovedThread(command, submitted.handoff);
+        const send = {
+          type: "message.dispatch",
+          commandId: command.commandId,
+          threadId: command.threadId,
+          messageId: MessageId.make(command.commandId),
+          text: "",
+          attachments: [],
+          dispatchMode: { type: "queue_after_active" },
+          createdBy: "user",
+          creationSource: "server",
+        } satisfies Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>;
+        const guest = yield* emitGuestMessageSent(
+          send,
+          command.guestMessageId,
+          submitted,
+          events,
+          true,
+        );
+        const dispatched = {
+          ...send,
+          text: guest.text,
+          context: { version: 1 as const, records: [], guest: guest.guest },
+        };
+        cancelUnsettledEffects = yield* dispatchMessage(dispatched, events, effects);
+        yield* recordSubagentFollowup(dispatched, events).pipe(mapDispatchError(command));
+        break;
+      }
       case "provider-session.detach":
         yield* dispatchProviderSessionDetach(command, events, effects);
         break;
@@ -17174,13 +17222,23 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // A restart continuation resumes the ended run, so it must not be overtaken by the queue.
     // A steer follow-up takes its place first and starts the queue after it commits. A send that
     // beats the run-end reaction places the ended run's unread steers before it starts anything.
+    const guestThread =
+      command.type === "thread.guest-message.submit" ? yield* findThread(command.threadId) : null;
+    const directGuestSend =
+      command.type === "thread.guest-message.submit" &&
+      guestThread?.archivedAt === null &&
+      guestThread.deletedAt === null &&
+      guestThread.guestShare != null &&
+      isDirectGuestSubmission(command, guestThread.guestShare) &&
+      DateTime.toEpochMillis(yield* DateTime.now) < Date.parse(guestThread.guestShare.expiresAt);
     if (
-      command.type === "message.dispatch" &&
-      command.restartContinuationOfRunId === undefined &&
-      command.steerFollowUpOfRunId === undefined &&
-      (command.dispatchMode.type === "start_immediately" ||
-        command.dispatchMode.type === "queue_after_active" ||
-        command.dispatchMode.type === "defer_start")
+      directGuestSend ||
+      (command.type === "message.dispatch" &&
+        command.restartContinuationOfRunId === undefined &&
+        command.steerFollowUpOfRunId === undefined &&
+        (command.dispatchMode.type === "start_immediately" ||
+          command.dispatchMode.type === "queue_after_active" ||
+          command.dispatchMode.type === "defer_start"))
     ) {
       yield* mapDispatchError(command)(
         requeueUnreadSteers(command.threadId).pipe(
