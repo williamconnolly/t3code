@@ -28,6 +28,7 @@ export const t3CodeOrchestrationSections = (
 
 Ordinary coding tasks need no T3 tools.
 
+- Agent Tasks: For substantial work, or when the user gives three or more distinct steps, start with your native checklist tool if available. Count explicitly requested read-only steps too. Use \`update_plan\` in Codex or \`TaskCreate\` and \`TaskUpdate\` (or \`TodoWrite\`) in Claude Code. Keep statuses current as work progresses. Skip the checklist for a straightforward single action or when the user asks to skip it.
 - ${
     nativeSubagents
       ? `Subagents: use your native tool for a child on your provider, a model it offers and no settings beyond yours (Claude \`Agent\`, \`run_in_background:false\`; Codex \`spawn_agent\`, then wait). Use \`delegate_task\` for another provider's model (native types too), user-asked settings, children past native slots, a separate checkout (\`isolation:"worktree"\`), or when named. Background agent: \`delegate_task\`, never a background \`Agent\`. Send async \`delegate_task\`s before any blocking \`Agent\`.`

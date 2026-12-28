@@ -207,6 +207,7 @@ function ConnectedCloudEnvironmentRow(props: {
   }
   return (
     <CloudEnvironmentRowShell
+      environmentId={props.environment.environmentId}
       opensDetails={props.onOpen !== undefined}
       onOpen={props.onOpen}
       onRemove={props.onRemove}
@@ -258,6 +259,7 @@ function CloudEnvironmentRow(props: {
 
   return (
     <CloudEnvironmentRowShell
+      environmentId={props.environment.environment.environmentId}
       connectionError={presentation.connectionError}
       connectionErrorTraceId={presentation.connectionErrorTraceId}
       connectionState={presentation.connectionState}
@@ -282,6 +284,7 @@ function CloudEnvironmentRow(props: {
 }
 
 function CloudEnvironmentRowShell(props: {
+  readonly environmentId: EnvironmentId;
   readonly opensDetails?: boolean;
   readonly onOpen?: (() => void) | undefined;
   readonly onRemove?: (() => void) | undefined;
@@ -369,6 +372,7 @@ function CloudEnvironmentRowShell(props: {
         <View className="min-w-0 flex-row items-center gap-2">
           <ConnectionStatusDot state={props.connectionState} pulse={shouldPulse} size={7} />
           <EnvironmentMachineSymbol
+            environmentId={props.environmentId}
             kind={props.machine}
             size={14}
             tintColorClassName="accent-foreground-muted"

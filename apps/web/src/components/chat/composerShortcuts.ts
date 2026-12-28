@@ -7,6 +7,7 @@ import type { ChatShortcutCommands, ChatShortcutHandler } from "./useChatShortcu
 
 const COMPOSER_SHORTCUT_KEYS = [
   "modelPicker.toggle",
+  "composer.toggleModel",
   "composer.increaseEffort",
   "composer.decreaseEffort",
   "composer.host",
@@ -37,6 +38,9 @@ export function composerShortcutCommands(
       if (event.repeat || !composerRef.current) return;
       if (!composerRef.current.isModelPickerOpen()) closeOpenPopups();
       composerRef.current.toggleModelPicker();
+    },
+    "composer.toggleModel": ({ event }) => {
+      if (!event.repeat) composerRef.current?.toggleModel();
     },
     "composer.increaseEffort": ({ event }) => {
       if (!event.repeat) composerRef.current?.stepReasoningEffort(1);

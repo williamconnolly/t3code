@@ -78,6 +78,8 @@ export const THEME_COLOR_ROLES = [
   "sidebar",
   "sidebarForeground",
   "sidebarMutedForeground",
+  "sidebarLocalMachineLabel",
+  "sidebarRemoteMachineLabel",
   "sidebarControlSurface",
   "sidebarRowHover",
   "sidebarRowActive",
@@ -114,6 +116,16 @@ export type ThemeDefinition = Readonly<{
   /** Custom styles for web and desktop. */
   css?: string;
 }>;
+
+const LIGHT_MACHINE_LABEL_COLORS = {
+  sidebarLocalMachineLabel: "oklch(0.422255 0.053248 164.316)",
+  sidebarRemoteMachineLabel: "oklch(0.436336 0.144867 269.027)",
+};
+
+const DARK_MACHINE_LABEL_COLORS = {
+  sidebarLocalMachineLabel: "oklch(0.844397 0.041459 164.555)",
+  sidebarRemoteMachineLabel: "oklch(0.843065 0.077502 272.569)",
+};
 
 export const T3_CODE_LIGHT_THEME_COLORS: ThemeColors = {
   searchMatchBackground: "#ffde8b",
@@ -166,6 +178,7 @@ export const T3_CODE_LIGHT_THEME_COLORS: ThemeColors = {
   sidebar: "#fafafa",
   sidebarForeground: "#27272a",
   sidebarMutedForeground: "#71717b",
+  ...LIGHT_MACHINE_LABEL_COLORS,
   sidebarControlSurface: "#f4f4f5",
   sidebarRowHover: "#fcfcfc",
   sidebarRowActive: "#ffffff",
@@ -230,6 +243,7 @@ export const T3_CODE_DARK_THEME_COLORS: ThemeColors = {
   sidebar: "#000000",
   sidebarForeground: "#f1f3f7",
   sidebarMutedForeground: "#a3a3a3",
+  ...DARK_MACHINE_LABEL_COLORS,
   sidebarControlSurface: "#0a0a0a",
   sidebarRowHover: "#131313",
   sidebarRowActive: "#1a1b1b",
@@ -353,6 +367,7 @@ export const T3_CHAT_THEME: ThemeDefinition = {
     sidebar: "oklch(0.928886 0.031178 322.592)",
     sidebarForeground: "oklch(0.396296 0.025134 285.196)",
     sidebarMutedForeground: "oklch(0.494754 0.190937 354.544)",
+    ...LIGHT_MACHINE_LABEL_COLORS,
     sidebarControlSurface: "oklch(0.978851 0.001321 106.424)",
     sidebarRowHover: "oklch(0.978851 0.001321 106.424)",
     sidebarRowActive: "oklch(0.978851 0.001321 106.424)",
@@ -406,6 +421,7 @@ export const T3_CHAT_THEME: ThemeDefinition = {
       sidebar: "oklch(0.185778 0.019368 322.159)",
       sidebarForeground: "oklch(0.967434 0.001326 286.375)",
       sidebarMutedForeground: "oklch(0.880303 0.03077 342.696)",
+      ...DARK_MACHINE_LABEL_COLORS,
       sidebarControlSurface: "oklch(0.23366 0.026081 338.196)",
       sidebarRowHover: "oklch(0.23366 0.026081 338.196)",
       sidebarRowActive: "oklch(0.23366 0.026081 338.196)",
@@ -450,6 +466,7 @@ export const GROVE_THEME: ThemeDefinition = {
     codeBackground: "oklch(0.955888 0.004783 158.391)",
     sidebar: "oklch(0.936464 0.014601 163.554)",
     sidebarMutedForeground: "oklch(0.515606 0.011938 318.897)",
+    ...LIGHT_MACHINE_LABEL_COLORS,
     sidebarControlSurface: "oklch(0.88585 0.011734 166.331)",
     sidebarRowHover: "oklch(0.886676 0.027374 164.983)",
     sidebarRowActive: "oklch(0.85335 0.03597 165.158)",
@@ -486,6 +503,7 @@ export const GROVE_THEME: ThemeDefinition = {
       codeBackground: "oklch(0.312979 0.018942 164.082)",
       sidebar: "oklch(0.309925 0.032827 160.944)",
       sidebarMutedForeground: "oklch(0.711387 0.007643 175.89)",
+      ...DARK_MACHINE_LABEL_COLORS,
       sidebarControlSurface: "oklch(0.432727 0.024549 163.654)",
       sidebarRowHover: "oklch(0.374959 0.047124 159.686)",
       sidebarRowActive: "oklch(0.41688 0.056069 159.165)",
@@ -529,6 +547,7 @@ export const OCEAN_THEME: ThemeDefinition = {
     codeBackground: "oklch(0.957684 0.002906 253.68)",
     sidebar: "oklch(0.939254 0.01193 241.729)",
     sidebarMutedForeground: "oklch(0.517366 0.018944 311.433)",
+    ...LIGHT_MACHINE_LABEL_COLORS,
     sidebarControlSurface: "oklch(0.888479 0.011475 251.638)",
     sidebarRowHover: "oklch(0.890798 0.024681 241.933)",
     sidebarRowActive: "oklch(0.858363 0.033325 242.089)",
@@ -565,6 +584,7 @@ export const OCEAN_THEME: ThemeDefinition = {
       codeBackground: "oklch(0.29661 0.021883 251.968)",
       sidebar: "oklch(0.290387 0.032043 247.274)",
       sidebarMutedForeground: "oklch(0.69099 0.01395 266.424)",
+      ...DARK_MACHINE_LABEL_COLORS,
       sidebarControlSurface: "oklch(0.417822 0.02535 250.162)",
       sidebarRowHover: "oklch(0.353381 0.042285 245.043)",
       sidebarRowActive: "oklch(0.393878 0.048778 244.179)",
@@ -608,6 +628,7 @@ export const EMBER_THEME: ThemeDefinition = {
     codeBackground: "oklch(0.959965 0.002668 47.512)",
     sidebar: "oklch(0.942267 0.01151 50.785)",
     sidebarMutedForeground: "oklch(0.519146 0.019214 343.427)",
+    ...LIGHT_MACHINE_LABEL_COLORS,
     sidebarControlSurface: "oklch(0.891332 0.011179 40.596)",
     sidebarRowHover: "oklch(0.894819 0.024151 49.073)",
     sidebarRowActive: "oklch(0.863104 0.032855 48.586)",
@@ -644,6 +665,7 @@ export const EMBER_THEME: ThemeDefinition = {
       codeBackground: "oklch(0.299662 0.017229 39.973)",
       sidebar: "oklch(0.293349 0.029554 46.882)",
       sidebarMutedForeground: "oklch(0.691874 0.012538 24.638)",
+      ...DARK_MACHINE_LABEL_COLORS,
       sidebarControlSurface: "oklch(0.420227 0.022893 43.226)",
       sidebarRowHover: "oklch(0.356163 0.042933 49.385)",
       sidebarRowActive: "oklch(0.396617 0.051353 50.201)",
@@ -687,6 +709,7 @@ export const IRIS_THEME: ThemeDefinition = {
     codeBackground: "oklch(0.95997 0.004338 306.542)",
     sidebar: "oklch(0.941387 0.014687 300.474)",
     sidebarMutedForeground: "oklch(0.518417 0.023683 320.681)",
+    ...LIGHT_MACHINE_LABEL_COLORS,
     sidebarControlSurface: "oklch(0.890512 0.0155 303.803)",
     sidebarRowHover: "oklch(0.892522 0.030022 299.704)",
     sidebarRowActive: "oklch(0.85971 0.040501 299.36)",
@@ -723,6 +746,7 @@ export const IRIS_THEME: ThemeDefinition = {
       codeBackground: "oklch(0.281873 0.028308 295.193)",
       sidebar: "oklch(0.266743 0.044689 294.138)",
       sidebarMutedForeground: "oklch(0.668773 0.021522 302.949)",
+      ...DARK_MACHINE_LABEL_COLORS,
       sidebarControlSurface: "oklch(0.399977 0.035678 297.031)",
       sidebarRowHover: "oklch(0.320808 0.062152 294.23)",
       sidebarRowActive: "oklch(0.355677 0.073167 294.217)",
@@ -754,6 +778,8 @@ export function getThemeColorsForAppearance(
 
 /** The CSS variable each theme role paints, read by both web clients' index.css. */
 export const APP_THEME_VARIABLES: Readonly<Record<ThemeColorRole, string>> = {
+  sidebarLocalMachineLabel: "--app-theme-sidebar-local-machine-label",
+  sidebarRemoteMachineLabel: "--app-theme-sidebar-remote-machine-label",
   canvas: "--app-theme-canvas",
   chrome: "--app-theme-chrome",
   toolbar: "--app-theme-toolbar",

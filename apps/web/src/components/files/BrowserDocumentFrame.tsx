@@ -1,3 +1,4 @@
+import { WORKING_THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 import { ASSISTANT_CITATION_MAX_TEXT_LENGTH } from "@t3tools/contracts/assistantCitations";
 import { AssistantSelectionMenu } from "../chat/AssistantSelectionMenu";
 import {
@@ -86,6 +87,7 @@ const HTML_RENDER_SHORTCUT_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
   "chat.find",
   "preview.find",
   "sidebar.toggle",
+  "thread.focusSearch",
   "rightPanel.toggle",
   "rightPanel.toggleMaximized",
   "threadPanel.toggle",
@@ -95,7 +97,10 @@ const HTML_RENDER_SHORTCUT_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
   "navigation.forward",
   "thread.previous",
   "thread.next",
+  "thread.working.previous",
+  "thread.working.next",
   ...THREAD_JUMP_KEYBINDING_COMMANDS,
+  ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS,
   ...MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
 ]);
 

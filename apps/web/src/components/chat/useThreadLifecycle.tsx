@@ -758,6 +758,16 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       );
     };
   const shortcuts = {
+    "thread.markUnread": ({ event }) => {
+      if (
+        !activeThreadShell ||
+        !activeThreadRef ||
+        eventDocument(event).querySelector(TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR) !== null ||
+        !threadTriagePermitted(environmentId)
+      )
+        return false;
+      if (!event.repeat) markThreadUnread(activeThreadRef);
+    },
     "thread.toggleRead": ({ event }) => {
       if (
         activeThreadRef === null ||

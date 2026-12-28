@@ -1,3 +1,4 @@
+import { useTraceDisclosure } from "./useTraceDisclosure";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
 import { WorkLogDetails, WorkLogRow } from "./WorkLog";
@@ -434,7 +435,11 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const groupView = use(WorkGroupViewCtx);
   const expandedEntries =
     groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
+  const { expanded, setExpanded } = useTraceDisclosure(
+    workEntry.id,
+    (groupView?.state ?? ctx.workGroupViewState).entryExpansionOverrides,
+    ctx.traceExpanded || expandedEntries.has(workEntry.id),
+  );
   const syncLayout = useSyncLayout();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);

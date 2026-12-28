@@ -325,6 +325,13 @@ export const splitTests = (tests: Iterable<string>, platform: NodeJS.Platform) =
     nodeTests: all.filter((file) => NODE_TEST.test(file)),
   };
 };
+export const basicUnitTests = (tests: Iterable<string>) =>
+  [...tests].filter(
+    (file) =>
+      !/(?:^|[/\\])integration[/\\]|\.(?:browser|integration)\.test\.|(?:reactCompilerCoverage|AgentContextBudget)\.test\./.test(
+        file,
+      ),
+  );
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // A flag wins over its environment variable; either must be a positive integer.
@@ -352,6 +359,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   readonly ref: Option.Option<string>;
   readonly concurrency: Option.Option<number>;
   readonly timeout: Option.Option<number>;
+  readonly basic: boolean;
   readonly compact: boolean;
   readonly format: boolean;
 }) {
@@ -401,6 +409,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   ) {
     const hash = NodeCrypto.createHash("sha256");
     if (prefix) hash.update(prefix);
+    hash.update(String(input.basic));
     for (const file of fileList) {
       hash.update(`\0${file}\0`);
       // Untracked nested repositories are listed as directories.
@@ -557,8 +566,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   }
   for (const test of docReaderTests(files)) tests.add(test);
   // It reads files other than the ones beside it, so no changed file selects it.
-  if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
-  const { vitestTests, nodeTests } = splitTests(tests, platform);
+  if (!input.basic && affected.includes("t3"))
+    tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
+  const { vitestTests, nodeTests } = splitTests(
+    input.basic ? basicUnitTests(tests) : tests,
+    platform,
+  );
 
   // React Compiler coverage compiles every client source file, so run only the
   // changed files' cases, in one extra step: a -t filter in the main test step
@@ -585,7 +598,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     },
   ].flatMap(({ test, root: appRoot, name, compiled, always }) => {
     const changed = files.filter((file) => file.startsWith(appRoot) && compiled(file));
-    if (changed.length === 0 || tests.has(test)) return [];
+    if (input.basic || changed.length === 0 || tests.has(test)) return [];
     const names = changed
       .filter((file) => present.includes(file))
       .map((file) => `compiles ${escapeRegExp(name(file))}$`);
@@ -597,9 +610,11 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   // export, or dependency unused (removing the last import of a helper does), so
   // it runs whenever code or a manifest changes. It reparses only what changed
   // since its last run in this checkout.
-  const runKnip = files.some(
-    (file) => CODE.test(file) || path.basename(file) === "package.json" || file === "knip.jsonc",
-  );
+  const runKnip =
+    !input.basic &&
+    files.some(
+      (file) => CODE.test(file) || path.basename(file) === "package.json" || file === "knip.jsonc",
+    );
 
   // A version bump can leave a patch unused, causing pnpm to reject the install
   // with ERR_PNPM_UNUSED_PATCH. Check it here as Release Smoke does in CI.
@@ -708,7 +723,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     ...(affected.includes("@t3tools/shared") || files.includes("scripts/generate-html-render.ts")
       ? [command("HTML preview assets", ["run", "html-render:generate", "--check"])]
       : []),
-    ...(i18nApps.length > 0 ? [command("i18n", ["run", "i18n:check", ...i18nApps])] : []),
+    ...(!input.basic && i18nApps.length > 0
+      ? [command("i18n", ["run", "i18n:check", ...i18nApps])]
+      : []),
     ...(affected.includes("@t3tools/marketing")
       ? [command("astro check", ["run", "--filter", "@t3tools/marketing", "typecheck"])]
       : []),
@@ -821,6 +838,10 @@ export const checkChangedCommand = Command.make(
         "Seconds before a step is killed; also CHECK_CHANGED_TIMEOUT. Defaults to 900.",
       ),
       Flag.optional,
+    ),
+    basic: Flag.Boolean("basic").pipe(
+      Flag.withDescription("Run core checks and nearby unit tests only."),
+      Flag.withDefault(false),
     ),
     compact: Flag.Boolean("compact").pipe(
       Flag.withDescription(

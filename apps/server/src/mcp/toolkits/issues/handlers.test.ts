@@ -1,3 +1,4 @@
+import * as ServerSettings from "../../../serverSettings.ts";
 import {
   CommandId,
   EnvironmentId,
@@ -278,6 +279,7 @@ const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (options: Ha
     ).pipe(Layer.provide(layerSupport)),
   );
   const layerRealIssueService = IssueService.layer.pipe(
+    Layer.provide(ServerSettings.layerTest()),
     Layer.provide(
       Layer.succeed(
         IssueTrackerRegistry.IssueTrackerRegistry,

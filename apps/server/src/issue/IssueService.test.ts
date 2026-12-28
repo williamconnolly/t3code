@@ -274,6 +274,7 @@ function makeService(input: {
       Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" })),
     );
     const serviceLayer = IssueService.layer.pipe(
+      Layer.provide(ServerSettings.layerTest()),
       Layer.provide(
         Layer.mergeAll(
           bindingsLayer,

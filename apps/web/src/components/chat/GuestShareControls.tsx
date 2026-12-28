@@ -8,7 +8,11 @@ import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { GuestMessageId, GuestShareId } from "@t3tools/contracts/baseSchemas";
 import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ThreadGuestShare } from "@t3tools/contracts/guestShare";
+import {
+  GUEST_SHARE_TTL_DAYS,
+  guestShareDurationDays,
+  type ThreadGuestShare,
+} from "@t3tools/contracts/guestShare";
 import { msg, T, useGT, plural, part } from "gt-react";
 import { CheckIcon, CopyIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
@@ -67,7 +71,7 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string }
+  | { readonly status: "created"; readonly url: string; readonly share: ThreadGuestShare }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -98,10 +102,14 @@ function GuestShareDialog({
     setState({ status: "creating" });
     const result = await createGuestShare({
       environmentId: threadRef.environmentId,
-      input: { threadId: threadRef.threadId },
+      input: { threadId: threadRef.threadId, reusable: true },
     });
     if (result._tag === "Success") {
-      setState({ status: "created", url: result.value.url });
+      setState({
+        status: "created",
+        url: result.value.url,
+        share: result.value.share,
+      });
       return;
     }
     if (isAtomCommandInterrupted(result)) {
@@ -125,13 +133,30 @@ function GuestShareDialog({
       <DialogPopup className="max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            <T>Share with guest</T>
+            <T>Share with guests</T>
           </DialogTitle>
           <DialogDescription>
-            <T>
-              The guest sees the thread as you do, including command output and the agent&apos;s
-              reasoning. Each message they send waits for you.
-            </T>
+            {state.status === "created" && !state.share.reusable
+              ? gt`This host created a single-use link that lets the guest propose messages.`
+              : gt`Guests can watch live for ${plural(
+                  state.status === "created"
+                    ? guestShareDurationDays(state.share)
+                    : GUEST_SHARE_TTL_DAYS,
+                  {
+                    one: part`${{
+                      days:
+                        state.status === "created"
+                          ? guestShareDurationDays(state.share)
+                          : GUEST_SHARE_TTL_DAYS,
+                    }} day`,
+                    other: part`${{
+                      days:
+                        state.status === "created"
+                          ? guestShareDurationDays(state.share)
+                          : GUEST_SHARE_TTL_DAYS,
+                    }} days`,
+                  },
+                )} and suggest messages for you to approve.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -149,13 +174,11 @@ function GuestShareDialog({
                 {isCopied ? gt`Copied` : gt({ context: "verb, copy the link" })`Copy`}
               </Button>
             </div>
-          ) : (
+          ) : activeShare !== null ? (
             <p className="text-muted-foreground text-sm">
-              {activeShare !== null
-                ? gt`A new link ends the current one.`
-                : gt`The link works once and expires in 24 hours.`}
+              <T>A new link ends the current one.</T>
             </p>
-          )}
+          ) : null}
           {state.status === "failed" ? (
             <p role="alert" className="text-destructive text-xs">
               {state.message}
@@ -258,9 +281,11 @@ function GuestShareStatus({ share }: { readonly share: ThreadGuestShare }) {
   }
   return (
     <span>
-      {share.guestName !== null
-        ? gt`${{ guestName: share.guestName }} is a guest`
-        : gt`Guest link active`}
+      {share.trustedBrowser != null
+        ? gt`${{ guestName: share.trustedBrowser.name }} can send text directly`
+        : share.guestName !== null
+          ? gt`${{ guestName: share.guestName }} is a guest`
+          : gt`Guest link active`}
     </span>
   );
 }
@@ -299,7 +324,6 @@ export function GuestPendingMessages({
     }),
   );
   if (share === null || pending.length === 0) return null;
-  const guestName = share.guestName ?? gt`Guest`;
   const openImage = (attachment: ChatAttachment) => {
     const preview = buildExpandedImagePreview(
       images.map((image) => ({ ...image, previewUrl: imageUrlById.get(image.id) ?? "" })),
@@ -308,7 +332,10 @@ export function GuestPendingMessages({
     if (preview) onImageExpand(preview);
   };
 
-  const resolve = async (guestMessageId: GuestMessageId, decision: "send" | "dismiss") => {
+  const resolve = async (
+    guestMessageId: GuestMessageId,
+    decision: "send" | "dismiss" | "send-and-trust",
+  ) => {
     setBusyIds((ids) => new Set(ids).add(guestMessageId));
     await resolveGuestMessage({
       environmentId: threadRef.environmentId,
@@ -335,6 +362,7 @@ export function GuestPendingMessages({
     >
       {pending.map((message) => {
         const busy = busyIds.has(message.id);
+        const guestName = message.participant?.name ?? share.guestName ?? gt`Guest`;
         return (
           <li key={message.id} className="flex flex-col items-end gap-1">
             <GuestMessageName name={guestName} />
@@ -375,6 +403,16 @@ export function GuestPendingMessages({
                 >
                   <T>Send</T>
                 </Button>
+                {share.trustedBrowser === null && message.participant !== undefined ? (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void resolve(message.id, "send-and-trust")}
+                  >
+                    <T>Send and trust this browser</T>
+                  </Button>
+                ) : null}
               </div>
             ) : null}
           </li>

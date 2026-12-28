@@ -17,6 +17,8 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@t3tools/contracts/issue";
 
 import { useEnvironmentQuery } from "../../state/query";
+import { serverEnvironment } from "../../state/server";
+import { Switch } from "../ui/switch";
 import { issueTrackerEnvironment } from "../../state/issueTrackers";
 import { useProjects, useServerConfigs } from "../../state/entities";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -51,6 +53,11 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
   const title = gt`Issue trackers`;
+  const config = useServerConfigs().get(environmentId);
+  const canUpdate = useAtomValue(serverEnvironment.updateSettings.permissionAtom(environmentId));
+  const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
+    label: "save issue sources",
+  });
   const query = useEnvironmentQuery(
     issueTrackerEnvironment.connections({ environmentId, input: {} }),
   );
@@ -83,9 +90,23 @@ export function IssueTrackerSettings({ environmentId }: { readonly environmentId
       </SettingsSection>
     );
   }
-  if (trackers.length === 0) return null;
+
   return (
     <SettingsSection id={searchableSetting("issue-trackers").id} title={title}>
+      <SettingsRow
+        title={gt`GitHub Issues`}
+        description={gt`Fetch GitHub issues in the Issues list. Pull requests and directly opened issue links are unaffected.`}
+        control={
+          <Switch
+            aria-label={gt`GitHub Issues`}
+            checked={config?.settings.githubIssuesEnabled ?? true}
+            disabled={!canUpdate || config === undefined}
+            onCheckedChange={(githubIssuesEnabled) =>
+              void updateSettings({ environmentId, input: { patch: { githubIssuesEnabled } } })
+            }
+          />
+        }
+      />
       {trackers.flatMap((tracker) => {
         const added = accounts.filter((account) => account.tracker === tracker.tracker);
         // Another account is added from the first one's row, which stays while any is connected.

@@ -9,11 +9,14 @@ import { useAtomValue } from "@effect/atom-react";
 import { useMessages } from "gt-react-native";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
+import { serverEnvironment } from "./server";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "./atom-registry";
 import { formatEnvironmentQueryError } from "./query";
 
-export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime);
+export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime, {
+  settingsValueAtom: serverEnvironment.settingsValueAtom,
+});
 
 const mergedIssueLists = createMergedIssueListAtoms(issueEnvironment);
 

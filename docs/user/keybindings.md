@@ -26,12 +26,24 @@ Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat �
 
 In the model picker, use `Left`/`Shift+Tab` to move to the provider list, `Right` to return to search or move into effort levels, and `Up`/`Down`/`Enter` to select.
 
+On macOS, `cmd+ctrl+m` switches between Codex gpt-6.1-sol and Claude Opus 5.5.
+From another model it selects Sol. Both providers must be available in the current
+environment. Rebind **Composer: Toggle Sol / Opus** in Keybindings.
+
 ## Copy pull request and thread references
 
 - `mod+shift+c`: Copies the open PR's URL (or copies a thread chip link when no PR is open).
 - `mod+shift+k`: Copies the open PR's `#number`.
 
 Remap under **Copy Link or Thread** and **Copy Number** in **Settings → Keybindings**.
+
+## Jump to a working thread
+
+Working threads appear below the sidebar toolbar. On macOS, hold `Ctrl` to see project names and shortcuts. Use `Ctrl+1` through `Ctrl+9` to open the corresponding thread, or click its row.
+
+Working threads show elapsed time and the environment icon. To show only one, use **Settings → Appearance → Sidebar thread rows → Customize** and choose under **Working panel detail**.
+
+Use **Add keybinding** in **Settings → Keybindings** to assign **Thread: Next in Working** and **Thread: Previous in Working**. From outside Working, Next opens the first thread and Previous opens the last. In the macOS desktop app, free or remap **Preview: Toggle** and **Pull Request: Copy Number** to use `Cmd+Shift+J` for Next and `Cmd+Shift+K` for Previous.
 
 ## Find
 
@@ -66,7 +78,7 @@ Join modifiers and keys with `+` (`mod`, `cmd`/`meta`, `ctrl`/`control`, `alt`/`
 
 ### When conditions
 
-Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isMac`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
+Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `threadPanelFocus`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isMac`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
 
 Combine with `!`, `&&`, `||`, and parentheses:
 
@@ -75,6 +87,10 @@ Combine with `!`, `&&`, `||`, and parentheses:
 ```
 
 > Tip: `mod+1`–`mod+9` default to `isDesktop` so they don't hijack browser tabs. Remove that condition in Settings if you want thread jumps on web.
+
+On macOS, `Ctrl+1`–`Ctrl+9` open threads in Working in sidebar order. Hold `Ctrl` to see the shortcuts. Remap **Thread: Jump to Working** commands in **Settings → Keybindings**.
+
+On macOS, focus the thread panel to use `Cmd+Up` for the next thread and `Cmd+Down` for the previous thread. In chat, `Cmd+Down` still scrolls to the bottom.
 
 ## Precedence
 
@@ -89,7 +105,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 - `thread.toggleRead` (unbound by default): Marks the focused thread's latest result read or unread.
 - `chat.citeSelection`: Cites the text selected in an assistant message, like clicking **Cite** (unbound by default).
 - `thread.undo` (`mod+z`): Undoes recent sidebar actions (unpin, settle, snooze, archive, discard draft) within 5 seconds, including consecutive actions of the same kind.
-- `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages.
+- `navigation.back` (`mod+[`) / `navigation.forward` (`mod+]`): Moves through visited pages. On macOS and web, Ctrl+Q goes back and Ctrl+Shift+Q goes forward.
 - On desktop, `Ctrl+Tab` (`thread.next`) and `Ctrl+Shift+Tab` (`thread.previous`) cycle through the sidebar in the same order as `mod+1` through `mod+9`. Browsers reserve these shortcuts for tabs.
 - To switch by visit history, assign shortcuts to `thread.recent.next` and `thread.recent.previous` in **Settings → Keybindings**. With a Ctrl shortcut, hold Ctrl to see the list, press Tab to move, then release Ctrl to open the selected thread. Press Escape to cancel.
 - `chat.new` / `chat.newLocal` / `chat.newWithoutProject` (`mod+alt+n`): Start new threads using your [new-thread defaults](./thread-sidebar.md#start-a-thread) or [without a project](./thread-sidebar.md#start-without-a-project).

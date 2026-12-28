@@ -914,12 +914,17 @@ const sidebarMenuButtonVariants = cva(
       variant: "default",
     },
     variants: {
+      animateLayout: {
+        true: "transition-[width,height,padding]",
+        false: "transition-none",
+      },
       size: {
         default:
           "h-8 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-1.5 text-sm",
         icon: "size-8 justify-center rounded-[var(--control-radius)] p-0",
         lg: "h-12 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-2 text-sm group-data-[collapsible=icon]:p-0!",
         sm: "h-7 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] py-2 text-xs",
+        xs: "h-6 gap-1 rounded-[var(--control-radius)] px-[var(--sidebar-row-content-inset)] text-xs",
       },
       variant: {
         default: "font-medium text-sidebar-muted-foreground/80",
@@ -933,6 +938,7 @@ function SidebarMenuButton({
   isActive = false,
   variant = "default",
   size = "default",
+  animateLayout = true,
   tooltip,
   className,
   render,
@@ -944,7 +950,7 @@ function SidebarMenuButton({
   const { isMobile, state } = useSidebar();
 
   const defaultProps = {
-    className: cn(sidebarMenuButtonVariants({ size, variant }), className),
+    className: cn(sidebarMenuButtonVariants({ size, variant, animateLayout }), className),
     "data-active": isActive,
     "data-sidebar": "menu-button",
     "data-size": size,
