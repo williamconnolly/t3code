@@ -248,6 +248,7 @@ function makeService(input: {
   readonly projects: ReadonlyArray<OrchestrationProjectShell>;
   readonly trackers: ReadonlyArray<IssueTrackerApi>;
   readonly bindings?: Record<string, IssueTrackerProjectBinding>;
+  readonly githubIssuesEnabled?: boolean;
   readonly unreadableBindings?: boolean;
 }) {
   return Effect.gen(function* () {
@@ -274,7 +275,9 @@ function makeService(input: {
       Layer.provide(NodeSqliteClient.layer({ filename: ":memory:" })),
     );
     const serviceLayer = IssueService.layer.pipe(
-      Layer.provide(ServerSettings.layerTest()),
+      Layer.provide(
+        ServerSettings.layerTest({ githubIssuesEnabled: input.githubIssuesEnabled ?? true }),
+      ),
       Layer.provide(
         Layer.mergeAll(
           bindingsLayer,
@@ -298,6 +301,35 @@ function makeService(input: {
 }
 
 describe("IssueService", () => {
+  it.effect("skips GitHub issue listing when disabled but still opens explicit links", () =>
+    Effect.gen(function* () {
+      const calls: string[] = [];
+      const service = yield* makeService({
+        githubIssuesEnabled: false,
+        projects: [project({ id: "web", repository: "acme/web" })],
+        trackers: [
+          fakeTracker({
+            listIssues: ({ scope }) =>
+              Effect.sync(() => {
+                calls.push(scope);
+                return { items: [issue("1")], nextCursor: null };
+              }),
+          }),
+        ],
+      });
+      const listed = yield* service.list({ state: "open" });
+      expect(calls).toEqual([]);
+      expect(listed.trackers).toEqual([]);
+      const direct = yield* service.detail({
+        projectId: "web" as ProjectId,
+        tracker: GITHUB,
+        scope: "acme/web",
+        key: "1",
+      });
+      expect(direct.scope).toBe("acme/web");
+    }),
+  );
+
   it.effect("reads another repository on the same host but refuses to write to it", () =>
     Effect.gen(function* () {
       const writes: string[] = [];

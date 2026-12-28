@@ -317,6 +317,26 @@ describe("thread navigation helpers", () => {
   });
 });
 
+it("routes Knightley Mac shortcuts while respecting terminal and notification focus", () => {
+  const resolve = (input: Partial<ShortcutEventLike>, context = {}) =>
+    resolveShortcutCommand(event({ ctrlKey: true, ...input }), DEFAULT_RESOLVED_KEYBINDINGS, {
+      platform: "MacIntel",
+      context: { isDesktop: true, ...context },
+    });
+  assert.equal(resolve({ key: "q" }), "navigation.back");
+  assert.equal(resolve({ key: "q", shiftKey: true }), "navigation.forward");
+  assert.equal(resolve({ key: "m", metaKey: true }), "composer.toggleModel");
+  assert.equal(
+    resolve({ key: "o" }, { threadNotificationVisible: true }),
+    "thread.openNotification",
+  );
+  assert.notEqual(resolve({ key: "o" }), "thread.openNotification");
+  assert.notEqual(resolve({ key: "q" }, { terminalFocus: true }), "navigation.back");
+  for (let i = 1; i <= 9; i++) {
+    assert.equal(resolve({ key: String(i) }), `thread.jumpWorking.${i}`);
+  }
+});
+
 describe("bracket shortcuts on Japanese (JIS) keyboards", () => {
   // Chromium on a JIS keyboard reports the "[" key as code BracketRight and "]" as Backslash.
   const options = { platform: "MacIntel", context: { isDesktop: true } };

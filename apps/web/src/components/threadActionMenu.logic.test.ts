@@ -102,6 +102,7 @@ describe("buildSidebarThreadMenuItems", () => {
         ...(item.disabled ? [item.id] : []),
         ...disabled(item.children ?? []),
       ]);
+    expect(items.filter((item) => item.id === "copy-thread")).toHaveLength(1);
     expect(disabled(items)).toEqual([
       "pin",
       "rename",
