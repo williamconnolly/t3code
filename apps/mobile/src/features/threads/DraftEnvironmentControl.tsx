@@ -1,5 +1,6 @@
 import { T, useGT, Var } from "gt-react-native";
 import { Pressable } from "react-native";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -8,6 +9,7 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { ConnectionStatusDot } from "../connection/ConnectionStatusDot";
 
 export function DraftEnvironmentControl(props: {
+  readonly environmentId: EnvironmentId | null;
   readonly label: string;
   readonly connected: boolean;
   /** False while the opened app connects, which is not worth a mark yet. */
@@ -40,6 +42,7 @@ export function DraftEnvironmentControl(props: {
       className="flex-row items-center gap-1.5 rounded-xl px-3 py-2 active:opacity-65"
     >
       <EnvironmentMachineSymbol
+        environmentId={props.environmentId}
         kind={props.machineKind}
         size={13}
         tintColorClassName="accent-icon-muted"

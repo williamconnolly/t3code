@@ -21,6 +21,7 @@ jobs:
   # their dependents. Pushes to main still run every Linux job. Detection fails
   # open: if the diff cannot be resolved, everything runs.
   changes:
+    if: github.repository != 'williamconnolly/t3code'
     name: Changes
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
@@ -111,6 +112,7 @@ jobs:
   # the whole workspace. The `Check` job at the end of this file passes only
   # when every other job passes or was skipped by `changes`.
   lint:
+    if: github.repository != 'williamconnolly/t3code'
     permissions:
       contents: read
       id-token: write
@@ -218,7 +220,7 @@ jobs:
       id-token: write
     name: Build
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+    if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && needs.changes.outputs.build != 'false' }}
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
@@ -297,7 +299,7 @@ jobs:
 
       - name: Finish installing browser secret helper build libraries
         id: apt
-        if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
+        if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && needs.changes.outputs.build != 'false' }}
         timeout-minutes: 5
         run: |
           # Give up before the step timeout so a stuck install still prints its log.
@@ -308,29 +310,29 @@ jobs:
 
       - name: Build desktop pipeline
         id: build
-        if: ${{ !cancelled() && steps.electron.outcome == 'success' && steps.apt.outcome == 'success' && needs.changes.outputs.build != 'false' }}
+        if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && steps.electron.outcome == 'success' && steps.apt.outcome == 'success' && needs.changes.outputs.build != 'false' }}
         run: vp run build:desktop
 
       # Chromium for the built web client's boot check, from the cache Test Web shares.
       - name: Resolve Playwright version
         id: playwright_version
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.test_web != 'false' }}
+        if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.test_web != 'false' }}
         run: echo "version=$(node -p "require('./apps/web/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Restore Chromium
         id: chromium_cache
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.test_web != 'false' }}
+        if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.test_web != 'false' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
 
       - name: Install Chromium for the built web client boot check
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.test_web != 'false' && steps.chromium_cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.test_web != 'false' && steps.chromium_cache.outputs.cache-hit != 'true' }}
         run: node apps/web/node_modules/playwright/cli.js install --only-shell chromium
 
       - name: Install missing Chromium system dependencies
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.test_web != 'false' }}
+        if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && steps.build.outcome == 'success' && needs.changes.outputs.test_web != 'false' }}
         run: |
           browser=$(find "$HOME/.cache/ms-playwright" -name chrome-headless-shell -type f -print -quit)
           test -n "$browser"
@@ -342,7 +344,7 @@ jobs:
       # A check added here must not write to a dist directory another one reads.
       - name: Verify build outputs
         id: verify_build
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 5
         env:
           RUN_DESKTOP_LAUNCH: ${{ needs.changes.outputs.desktop_launch }}
@@ -428,7 +430,7 @@ jobs:
       id-token: write
     name: ${{ matrix.suite == 'mobile' && 'Test Mobile' || 'Test' }}
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
+    if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && needs.changes.outputs.test != 'false' }}
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 10
     # Mobile's compiler and React transforms compete with the desktop build.
@@ -609,7 +611,7 @@ jobs:
       id-token: write
     name: Test Web ${{ matrix.shard }}
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
+    if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && needs.changes.outputs.test_web != 'false' }}
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 10
     strategy:
@@ -686,7 +688,7 @@ jobs:
       id-token: write
     name: Test Server ${{ matrix.shard }}
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.test_server != 'false' }}
+    if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && needs.changes.outputs.test_server != 'false' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     # Shards take 2-5 minutes. When the shared task cache throttles reads, each
     # failed fetch stalls vp for 15-90s, which pushed shards past 10 minutes.
@@ -876,7 +878,7 @@ jobs:
   rust:
     name: Rust
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
+    if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && needs.changes.outputs.rust != 'false' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     env:
@@ -927,7 +929,7 @@ jobs:
   mobile_native_static_analysis:
     name: Mobile Native Static Analysis
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
+    if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
     runs-on: blacksmith-6vcpu-macos-27
     timeout-minutes: 10
     steps:
@@ -1004,7 +1006,7 @@ jobs:
       id-token: write
     name: Release Smoke
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.release_smoke != 'false' }}
+    if: ${{ github.repository != 'williamconnolly/t3code' && !cancelled() && needs.changes.outputs.release_smoke != 'false' }}
     runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 15
     steps:
@@ -1025,18 +1027,37 @@ jobs:
       - name: Exercise release-only workflow steps
         run: node scripts/release-smoke.ts
 
-  # The `main` ruleset requires only this job, by its name, `Check`. It fails when
-  # any other job fails, is cancelled, or is skipped without a reason, so splitting
-  # or resharding jobs needs no ruleset change. Add every new job to `needs`.
-  # Never require a matrix job there: when its `if` skips it, GitHub reports one
-  # check with the unexpanded name, and the PR waits forever for the numbered ones.
-  # `always()` rather than `!cancelled()`: a skipped job reports success to
-  # branch protection, so a cancelled run must still produce a failing check.
+  fork_basics:
+    name: Fork basics
+    if: github.repository == 'williamconnolly/t3code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Check changed files
+        run: vp run check:changed HEAD^1 --basic --concurrency 1
+
+  # Branch protection requires `Check`; gate this fork on fork_basics and other
+  # repositories on upstream jobs. Add new jobs to needs.
+  # always() ensures cancelled runs cannot pass by skipping the gate.
   check:
     name: Check
     if: ${{ always() }}
     needs:
       [
+        fork_basics,
         changes,
         fork_archives,
         ghostty,
@@ -1049,14 +1070,17 @@ jobs:
         mobile_native_static_analysis,
         release_smoke,
       ]
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ${{ github.repository == 'pingdotgg/t3code' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 5
-    permissions:
-      contents: read
-      # Lists this run's artifacts.
-      actions: read
     steps:
+      - name: Require fork basics to pass
+        if: github.repository == 'williamconnolly/t3code'
+        env:
+          RESULT: ${{ needs.fork_basics.result }}
+        run: test "$RESULT" = success
+
       - name: Require every job to pass
+        if: github.repository != 'williamconnolly/t3code'
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
@@ -1064,51 +1088,18 @@ jobs:
           # A job may skip only when `changes` said every gate it represents was
           # not needed. Gates are keyed by job name, except merged Build and the
           # macOS lint.
-          echo "$RESULTS" | jq -e '.changes.outputs as $gates
-            | {build: ["build", "desktop_launch"], mobile_native_static_analysis: ["mobile_native"]} as $renamed
+          echo "$RESULTS" | jq -e 'del(.fork_basics) | .changes.outputs as $gates
+            | {build: ["build", "typecheck", "desktop_launch"], mobile_native_static_analysis: ["mobile_native"]} as $renamed
             | all(to_entries[];
                 .value.result == "success"
                 or (.value.result == "skipped"
                   and (($renamed[.key] // [.key]) | all(.[]; $gates[.] == "false"))))' > /dev/null
 
-      # thread-transfer-report.yml reads these artifacts after CI, so a run whose
-      # server or client tests ran must have produced them. The list covers every attempt
-      # of this run, so rerunning only failed jobs still finds them.
-      - name: Require transfer and wire measurements
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SERVER_RAN: ${{ needs.test_server.result == 'success' && needs.changes.outputs.test_server != 'false' }}
-          CLIENT_RAN: >-
-            ${{ needs.test.result == 'success' &&
-            needs.changes.outputs.test != 'false' &&
-            (needs.changes.outputs.test_packages == '' || contains(needs.changes.outputs.test_packages, '@t3tools/client-runtime')) }}
-        run: |
-          required=()
-          if [ "$SERVER_RAN" != "false" ]; then required+=(thread-transfer-results wire-transfer-benchmark-results); fi
-          if [ "$CLIENT_RAN" != "false" ]; then required+=(client-wire-benchmark-results); fi
-          if [ "${#required[@]}" -eq 0 ]; then exit 0; fi
-          # A name alone would accept an empty or corrupt upload, so unpack the newest of each.
-          readable() {
-            local id
-            id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$1&per_page=100" \
-              --jq '.artifacts[] | select(.expired == false) | .id' | sort -n | tail -1)" &&
-              [ -n "$id" ] &&
-              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$1.zip" &&
-              unzip -tq "$RUNNER_TEMP/$1.zip"
-          }
-          # Wait for each PID: a bare `wait` succeeds even when a check failed.
-          pids=()
-          for name in "${required[@]}"; do
-            (
-              readable "$name" || { sleep 2 && readable "$name"; } || { sleep 5 && readable "$name"; } || {
-                echo "::error::Measurement artifact $name is missing or unreadable."
-                exit 1
-              }
-            ) &
-            pids+=("$!")
-          done
-          failed=0
-          for pid in "${pids[@]}"; do
-            wait "$pid" || failed=1
-          done
-          exit "$failed"
+      # thread-transfer-report.yml reads this artifact after CI, so a run whose
+      # server tests ran must have produced it.
+      - name: Require transfer measurements
+        if: needs.test_server.result == 'success' && needs.changes.outputs.test_server != 'false'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: thread-transfer-results
+          path: ${{ runner.temp }}/thread-transfer

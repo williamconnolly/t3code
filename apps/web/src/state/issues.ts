@@ -13,6 +13,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { IssueState, ThreadIssueLink } from "@t3tools/contracts/issue";
 import * as Atom from "effect/reactivity/Atom";
 
+import { serverEnvironment } from "./server";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "./presentation";
@@ -20,7 +21,9 @@ import { formatEnvironmentQueryError, useEnvironmentQueryData } from "./query";
 
 export type { IssueListTarget };
 
-export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime);
+export const issueEnvironment = createIssueEnvironmentAtoms(connectionAtomRuntime, {
+  settingsValueAtom: serverEnvironment.settingsValueAtom,
+});
 
 function useLinkedIssueSummaryTrackers(environmentId: EnvironmentId, enabled: boolean) {
   const capabilities = useAtomValue(environmentPresentations.serverConfigsAtom, (configs) =>

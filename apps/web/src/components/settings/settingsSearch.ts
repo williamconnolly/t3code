@@ -412,6 +412,16 @@ const SETTINGS_ROWS = [
     ],
   },
   {
+    id: "chat-trace-detail",
+    title: msg("Chat trace detail"),
+    to: "/settings/appearance",
+    searchTerms: [
+      msg(
+        "activity tools commands groups expand collapse verbose trace reasoning worked compact output",
+      ),
+    ],
+  },
+  {
     id: "chat-width",
     title: msg("Chat width"),
     to: "/settings/appearance",
@@ -441,6 +451,8 @@ const SETTINGS_ROWS = [
       msg(
         "customize layout sidebar thread row card line branch worktree environment machine project pull request issues terminals agents hide move",
       ),
+      msg("Working panel detail"),
+      msg("Elapsed time"),
     ],
   },
   {
@@ -1551,7 +1563,9 @@ const SETTINGS_ROWS = [
     title: msg("Issue trackers"),
     to: "/settings/source-control",
     scope: "environment-defaults",
-    searchTerms: [msg("linear jira issues tracker team api key connect bind project")],
+    searchTerms: [
+      msg("github linear jira issues tracker team api key connect bind project disable fetch"),
+    ],
   },
   {
     id: "source-control",

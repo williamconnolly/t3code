@@ -639,6 +639,10 @@ export function checkMigrationHistory(
   recorded: ReadonlyArray<MigrationRow>,
   throughId = BUILD_MIGRATION_HEAD,
 ) {
+  const last = recorded.at(-1);
+  if (throughId >= 80 && last?.id === 80 && last.name === "ProjectionProjectsCustomTitle") {
+    recorded = recorded.slice(0, -1);
+  }
   const unknown = recorded.findLast(
     ({ id }) => id >= FIRST_V2_MIGRATION_ID && !manifestNames.has(id),
   );
@@ -748,6 +752,10 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
     yield* Effect.log(DATABASE_MIGRATIONS_STARTED_MESSAGE);
   }
   const previewMigrations = preview ? yield* reconcileV2PreviewMigration() : [];
+  if (latestRecordedId === 79 && (toMigrationInclusive ?? BUILD_MIGRATION_HEAD) >= 80) {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = 80 AND name = 'ProjectionProjectsCustomTitle'`;
+  }
   const pending = migrationEntries.filter(
     ([id]) =>
       id > latestRecordedId && (toMigrationInclusive === undefined || id <= toMigrationInclusive),

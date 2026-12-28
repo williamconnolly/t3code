@@ -63,6 +63,7 @@ export interface TimelineRowSharedState {
   onReplyToResponse: ((response: ResponseContextRecord) => boolean) | undefined;
   listRef: React.RefObject<LegendListRef | null>;
   timestampFormat: TimestampFormat;
+  traceExpanded: boolean;
   routeThreadKey: string;
   threadRef: ScopedThreadRef | null;
   readAloudEnabled: boolean;
@@ -142,6 +143,7 @@ export const SelectedTimelineRowIdsCtx = createContext<ReadonlyArray<string>>([]
 export interface WorkGroupViewState {
   scrollPositions: Map<string, WorkGroupScrollAnchor>;
   expandedEntries: Set<string>;
+  entryExpansionOverrides: Map<string, boolean>;
 }
 
 /** One image the group's agent viewed; `item` is null until its URL resolves. */

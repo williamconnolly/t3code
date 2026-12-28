@@ -226,6 +226,7 @@ function LinkSeveralSheet(props: {
                     onPress={() => toggle(id)}
                   >
                     <EnvironmentMachineSymbol
+                      environmentId={machine.environmentId}
                       kind={machine.machine}
                       size={18}
                       tintColorClassName="accent-foreground-muted"

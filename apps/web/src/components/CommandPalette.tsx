@@ -1,3 +1,4 @@
+import { dispatchMenuAction } from "../shortcuts/dispatcher";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -65,10 +66,12 @@ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { navigateHistory } from "../navigationHistory";
 import {
   AppWindowIcon,
   ArrowLeftIcon,
   BotIcon,
+  ArrowRightIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   GiftIcon,
@@ -98,6 +101,7 @@ import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
+import { openSettings } from "./sidebar/mainAppLocation";
 import {
   useDeferredValue,
   useEffect,
@@ -760,6 +764,7 @@ function OpenCommandPaletteDialog(props: {
         id,
       );
     },
+    order: "name",
   });
   const pickerProjects = projectPickerEntries.map(({ group, targetProject }) => ({
     ...targetProject,
@@ -1438,7 +1443,13 @@ function OpenCommandPaletteDialog(props: {
         : option.environmentId
       : option.status,
     disabled: !option.isConnected,
-    icon: <EnvironmentMachineIcon kind={option.machine} className={ITEM_ICON_CLASS} />,
+    icon: (
+      <EnvironmentMachineIcon
+        environmentId={option.environmentId}
+        kind={option.machine}
+        className={ITEM_ICON_CLASS}
+      />
+    ),
     pin: {
       name: option.label,
       pinned: option.pinned === true,
@@ -1823,7 +1834,7 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:share-thread-with-guest",
       searchTerms: ["share", "guest", "invite", "link", "teammate"],
-      title: gt`Share with guest`,
+      title: gt`Share with guests`,
       icon: <UserPlusIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         openGuestShareDialog(threadRef);
@@ -2086,6 +2097,35 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/wrapped" });
     },
   });
+  for (const direction of ["back", "forward"] as const) {
+    const title = direction === "back" ? gt`Go back` : gt`Go forward`;
+    const Icon = direction === "back" ? ArrowLeftIcon : ArrowRightIcon;
+    actionItems.push({
+      kind: "action",
+      value: `action:navigation:${direction}`,
+      title,
+      searchTerms: [title, "history", "navigation", direction],
+      icon: <Icon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: direction === "back" ? "navigation.back" : "navigation.forward",
+      run: async () => {
+        navigateHistory(direction);
+      },
+    });
+  }
+
+  if (pathname !== "/welcome" && !/^\/settings(\/|$)/.test(pathname)) {
+    actionItems.push({
+      kind: "action",
+      value: "action:focus-thread-search",
+      title: gt`Focus thread search`,
+      searchTerms: ["sidebar", "search threads", "find threads"],
+      icon: <TextSearchIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "thread.focusSearch",
+      run: async () => {
+        queueWorkspaceFocusFromPalette(() => dispatchMenuAction("thread.focusSearch"));
+      },
+    });
+  }
 
   for (const direction of [1, -1] as const) {
     const title =
@@ -2110,7 +2150,7 @@ function OpenCommandPaletteDialog(props: {
     title: gt`Open settings`,
     icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
-      await navigate({ to: "/settings" });
+      await openSettings(router);
     },
   });
 

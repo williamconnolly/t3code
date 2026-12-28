@@ -11,11 +11,12 @@ import {
 } from "./baseSchemas.ts";
 
 /**
- * A guest share lets one unauthenticated browser watch a thread over T3 Connect and propose
- * messages the owner must send or dismiss. The thread projection holds this public state; the
- * credentials are derived from the share id with a server key and never stored.
+ * A guest share lets browsers watch a thread over T3 Connect and propose messages for the owner
+ * to send or dismiss. The thread projection holds state; signed credentials are never stored.
  */
-export const GUEST_SHARE_TTL_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const GUEST_SHARE_TTL_DAYS = 7;
+export const GUEST_SHARE_TTL_MS = GUEST_SHARE_TTL_DAYS * DAY_MS;
 export const GUEST_MESSAGE_MAX_LENGTH = 4_000;
 export const GUEST_NAME_MAX_LENGTH = 40;
 export const GUEST_PENDING_MESSAGE_LIMIT = 3;
@@ -30,11 +31,28 @@ export const GUEST_PENDING_ATTACHMENT_BYTES_LIMIT = 20 * 1024 * 1024;
 export const ThreadGuestMessageStatus = Schema.Literals(["pending", "sent", "dismissed"]);
 export type ThreadGuestMessageStatus = typeof ThreadGuestMessageStatus.Type;
 
+// The name is shown to the owner and included on one line in the approved agent prompt.
+const NAME_BREAKING_CHARACTER = /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
+
+const GuestName = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(GUEST_NAME_MAX_LENGTH),
+  Schema.makeFilter((name) => !NAME_BREAKING_CHARACTER.test(name), {
+    description: "a single line of text",
+  }),
+);
+
+export const GuestParticipant = Schema.Struct({
+  sessionId: Schema.String,
+  name: GuestName,
+});
+export type GuestParticipant = typeof GuestParticipant.Type;
+
 export const ThreadGuestMessage = Schema.Struct({
   id: GuestMessageId,
   text: Schema.String,
   status: ThreadGuestMessageStatus,
   submittedAt: IsoDateTime,
+  participant: Schema.optional(GuestParticipant),
   /** The thread's attachments, deleted if the message is dismissed. Absent on older messages. */
   attachments: Schema.optional(Schema.Array(ChatAttachment)),
 });
@@ -46,16 +64,35 @@ export const ThreadGuestShare = Schema.Struct({
   host: TrimmedNonEmptyString,
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,
-  /** Set once, when the guest redeems the link. */
+  /** Set on redemption for legacy single-use shares. */
   guestName: Schema.NullOr(TrimmedNonEmptyString),
+  viewOnly: Schema.optional(Schema.Literal(true)),
+  reusable: Schema.optional(Schema.Literal(true)),
+  trustedBrowser: Schema.optional(Schema.NullOr(GuestParticipant)),
   messages: Schema.Array(ThreadGuestMessage),
 });
 export type ThreadGuestShare = typeof ThreadGuestShare.Type;
 
+export const guestShareDurationDays = (share: Pick<ThreadGuestShare, "createdAt" | "expiresAt">) =>
+  Math.round((Date.parse(share.expiresAt) - Date.parse(share.createdAt)) / DAY_MS);
+
 export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
   share?.messages.filter((message) => message.status === "pending").length ?? 0;
 
-export const GuestShareCreateInput = Schema.Struct({ threadId: ThreadId });
+export const guestBrowserCanSendDirectly = (
+  share: ThreadGuestShare | null | undefined,
+  participant: GuestParticipant | undefined,
+): boolean =>
+  share?.reusable === true &&
+  !share.viewOnly &&
+  participant !== undefined &&
+  share.trustedBrowser?.sessionId === participant.sessionId;
+
+export const GuestShareCreateInput = Schema.Struct({
+  threadId: ThreadId,
+  viewOnly: Schema.optional(Schema.Literal(true)),
+  reusable: Schema.optional(Schema.Literal(true)),
+});
 export type GuestShareCreateInput = typeof GuestShareCreateInput.Type;
 
 export const GuestShareCreateResult = Schema.Struct({
@@ -104,18 +141,9 @@ export class GuestShareCreateError extends Schema.TaggedError<GuestShareCreateEr
   }
 }
 
-// The name lands in the agent's attribution line, so it must stay one plain line, and the owner
-// reads it, so direction overrides cannot make it look like another name.
-const NAME_BREAKING_CHARACTER = /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
-
 export const GuestRedeemRequest = Schema.Struct({
   credential: TrimmedNonEmptyString,
-  name: TrimmedNonEmptyString.check(
-    Schema.isMaxLength(GUEST_NAME_MAX_LENGTH),
-    Schema.makeFilter((name) => !NAME_BREAKING_CHARACTER.test(name), {
-      description: "a single line of text",
-    }),
-  ),
+  name: Schema.optional(GuestName),
 });
 export type GuestRedeemRequest = typeof GuestRedeemRequest.Type;
 
@@ -128,10 +156,12 @@ export const GuestSubmitRequest = Schema.Struct({
       of reaching the new one. */
   shareId: GuestShareId,
   text: TrimmedString.check(Schema.isMaxLength(GUEST_MESSAGE_MAX_LENGTH)),
+  requestId: Schema.optional(Schema.String.check(Schema.isUUID())),
 });
 export type GuestSubmitRequest = typeof GuestSubmitRequest.Type;
 
 export const GUEST_ROUTE_PREFIX = "/api/guest";
+export const GUEST_VIEW_PARAM = "view";
 /** The guest page and guest routes name the share they mean with this query parameter. */
 export const GUEST_SHARE_PARAM = "share";
 

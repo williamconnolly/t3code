@@ -7,6 +7,7 @@ import {
   GUEST_NAME_MAX_LENGTH,
   GUEST_ROUTE_PREFIX,
   GUEST_SHARE_PARAM,
+  GUEST_VIEW_PARAM,
   type GuestRedeemRequest,
   type ThreadGuestMessage,
   type ThreadGuestMessageStatus,
@@ -40,7 +41,7 @@ import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useTheme } from "~/hooks/useTheme";
-import { cn } from "~/lib/utils";
+import { cn, randomUUID } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { ComposerControl, ComposerControlIcon } from "../chat/ComposerControl";
 import type { ExpandedImagePreview } from "../chat/ExpandedImagePreview";
@@ -73,9 +74,10 @@ import {
 import { guestTurnItemSource } from "./guestTurnItemSource";
 
 interface GuestEntry {
-  /** Unspent invite from the URL hash, if this load came from a link. */
+  /** Invite from the URL hash, if this load came from a link. */
   readonly credential: string | null;
   readonly shareId: string | null;
+  readonly viewOnly: boolean;
 }
 
 let capturedEntry: GuestEntry | null = null;
@@ -105,8 +107,7 @@ function writeAwaitingRowIds(ids: ReadonlySet<GuestMessageId>) {
 
 /**
  * The invite credential travels in the URL hash so it never reaches a server log. It is read
- * once and removed from history, so it lives only in memory. Opening the page never redeems it:
- * only submitting a name does, so a reload before that leaves the link usable.
+ * once and removed from history, so it lives only in memory. The join form redeems it.
  */
 function takeGuestEntry(): GuestEntry {
   if (capturedEntry === null) {
@@ -115,10 +116,9 @@ function takeGuestEntry(): GuestEntry {
     try {
       credential = decodeURIComponent(window.location.hash.slice(1)).trim();
     } catch {}
-    const shareId =
-      credential !== ""
-        ? inviteShareId(credential)
-        : new URLSearchParams(window.location.search).get(GUEST_SHARE_PARAM);
+    const params = new URLSearchParams(window.location.search);
+    const viewOnly = params.get(GUEST_VIEW_PARAM) === "1";
+    const shareId = credential !== "" ? inviteShareId(credential) : params.get(GUEST_SHARE_PARAM);
     // The share stays in the URL, so a reload or bookmark finds this browser's session for it.
     window.history.replaceState(
       window.history.state,
@@ -127,7 +127,7 @@ function takeGuestEntry(): GuestEntry {
         ? window.location.pathname
         : `${window.location.pathname}?${GUEST_SHARE_PARAM}=${encodeURIComponent(shareId)}`,
     );
-    capturedEntry = { credential: credential === "" ? null : credential, shareId };
+    capturedEntry = { credential: credential === "" ? null : credential, shareId, viewOnly };
   }
   return capturedEntry;
 }
@@ -161,11 +161,10 @@ async function fetchGuestHistoryPage(
   }
 }
 
-/** Resolves to null on success, or to a message the guest can read. */
 async function postGuest(
   path: "redeem" | `messages?${string}`,
   body: typeof GuestRedeemRequest.Encoded | FormData,
-): Promise<string | null> {
+): Promise<{ readonly message: string; readonly uncertain: boolean } | null> {
   const m = await getMessages();
   try {
     const response = await fetch(
@@ -180,12 +179,15 @@ async function postGuest(
     );
     if (response.ok) return null;
     const json: unknown = await response.json().catch(() => null);
-    return Option.match(decodeErrorBody(json), {
-      onNone: () => m(msg("Something went wrong. Try again.")),
-      onSome: ({ message }) => message,
-    });
+    return {
+      message: Option.match(decodeErrorBody(json), {
+        onNone: () => m(msg("Something went wrong. Try again.")),
+        onSome: ({ message }) => message,
+      }),
+      uncertain: response.status >= 500,
+    };
   } catch {
-    return (await getMessages())(msg("Could not reach the server."));
+    return { message: m(msg("Could not reach the server.")), uncertain: true };
   }
 }
 
@@ -202,7 +204,7 @@ type GuestAccess = "checking" | "session" | "name" | "none";
 
 export function GuestPage() {
   const gt = useGT();
-  const [{ credential, shareId }] = useState(takeGuestEntry);
+  const [{ credential, shareId, viewOnly }] = useState(takeGuestEntry);
   // A browser that already joined this share goes straight back in, even from the spent link.
   // Without an invite credential in the hash, skip `/session` and let `/stream` validate directly.
   const [access, setAccess] = useState<GuestAccess>(
@@ -241,11 +243,11 @@ export function GuestPage() {
       {access === "checking" ? (
         <Notice title={gt`Connecting...`} />
       ) : access === "name" && credential !== null ? (
-        <NameForm
+        <JoinForm
           credential={credential}
+          viewOnly={viewOnly}
           onJoined={() => {
-            // The invite is spent; a remount must open the session, not the name form again.
-            capturedEntry = { credential: null, shareId };
+            capturedEntry = { credential: null, shareId, viewOnly };
             setAccess("session");
           }}
         />
@@ -254,7 +256,7 @@ export function GuestPage() {
       ) : (
         <Notice
           title={gt`This link has ended or is not valid`}
-          detail={gt`Ask the owner for a new link. Each link works in one browser.`}
+          detail={gt`Ask the owner for a new link.`}
         />
       )}
     </div>
@@ -376,7 +378,7 @@ function GuestSession({ shareId }: { readonly shareId: string }) {
   return (
     <Notice
       title={gt`This link has ended or is not valid`}
-      detail={gt`Ask the owner for a new link. Each link works in one browser.`}
+      detail={gt`Ask the owner for a new link.`}
     />
   );
 }
@@ -390,11 +392,13 @@ function Notice({ title, detail }: { readonly title: string; readonly detail?: s
   );
 }
 
-function NameForm({
+function JoinForm({
   credential,
+  viewOnly,
   onJoined,
 }: {
   readonly credential: string;
+  readonly viewOnly: boolean;
   readonly onJoined: () => void;
 }) {
   const gt = useGT();
@@ -404,12 +408,15 @@ function NameForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
-    if (trimmed === "" || submitting) return;
+    if ((!viewOnly && trimmed === "") || submitting) return;
     setSubmitting(true);
-    const failure = await postGuest("redeem", { credential, name: trimmed });
+    const failure = await postGuest(
+      "redeem",
+      viewOnly ? { credential } : { credential, name: trimmed },
+    );
     setSubmitting(false);
     if (failure === null) onJoined();
-    else setError(failure);
+    else setError(failure.message);
   };
   return (
     <main className="m-auto w-full max-w-xs">
@@ -417,28 +424,32 @@ function NameForm({
         <h1 className="text-base font-medium">
           <T>Join a shared thread</T>
         </h1>
-        <label className="flex flex-col gap-1.5 text-sm" htmlFor="guest-name">
-          {gt`Your name`}
-          <Input
-            id="guest-name"
-            autoFocus
-            autoComplete="name"
-            maxLength={GUEST_NAME_MAX_LENGTH}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
+        {viewOnly ? null : (
+          <label className="flex flex-col gap-1.5 text-sm" htmlFor="guest-name">
+            {gt`Your name`}
+            <Input
+              id="guest-name"
+              autoFocus
+              autoComplete="name"
+              maxLength={GUEST_NAME_MAX_LENGTH}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </label>
+        )}
         {error !== null ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         ) : null}
-        <Button type="submit" disabled={submitting || name.trim() === ""}>
-          <T context="verb, join a shared thread">Join</T>
+        <Button type="submit" disabled={submitting || (!viewOnly && name.trim() === "")}>
+          {viewOnly ? gt`Watch thread` : <T context="verb, join a shared thread">Join</T>}
         </Button>
-        <p className="text-xs text-muted-foreground">
-          <T>The owner sees your name and approves each message before the agent gets it.</T>
-        </p>
+        {viewOnly ? null : (
+          <p className="text-xs text-muted-foreground">
+            <T>The owner sees your name and approves each message before the agent gets it.</T>
+          </p>
+        )}
       </form>
     </main>
   );
@@ -446,7 +457,7 @@ function NameForm({
 
 /** The owner's timeline, read-only, with the guest's own messages and composer below it. */
 function GuestThread({
-  view: { shareId, title, expiresAt, messages, model },
+  view: { shareId, title, expiresAt, messages, model, viewOnly, canSendDirectly },
   projection,
   awaitingRowIds,
   historyControls,
@@ -505,11 +516,18 @@ function GuestThread({
               );
             }}
           >
-            {({ scrollToEnd }) => (
-              <div className={cn(LANE, "shrink-0 pb-4")}>
-                <GuestComposer shareId={shareId} model={model} onSent={scrollToEnd} />
-              </div>
-            )}
+            {({ scrollToEnd }) =>
+              viewOnly ? null : (
+                <div className={cn(LANE, "shrink-0 pb-4")}>
+                  <GuestComposer
+                    shareId={shareId}
+                    model={model}
+                    canSendDirectly={canSendDirectly === true}
+                    onSent={scrollToEnd}
+                  />
+                </div>
+              )
+            }
           </ReadOnlyThreadTimeline>
         </HostImageUrlContext>
       </main>
@@ -624,10 +642,12 @@ function StagedImage({ file }: { readonly file: File }) {
 function GuestComposer({
   shareId,
   model,
+  canSendDirectly,
   onSent,
 }: {
   readonly shareId: GuestShareView["shareId"];
   readonly model: GuestThreadModel;
+  readonly canSendDirectly: boolean;
   /** The guest's own message comes into view even if they had scrolled up, as the owner's does. */
   readonly onSent: () => void;
 }) {
@@ -641,6 +661,7 @@ function GuestComposer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nextFileKey = useRef(0);
   const textEdits = useRef(0);
+  const retry = useRef<{ readonly text: string; readonly requestId: string } | null>(null);
   const { resolvedTheme } = useTheme();
   const addFiles = (added: ReadonlyArray<File>) => {
     if (added.length === 0) return;
@@ -664,13 +685,20 @@ function GuestComposer({
     const form = new FormData();
     form.append("shareId", shareId);
     form.append("text", trimmed);
+    if (sentFiles.length === 0) {
+      if (retry.current?.text !== trimmed) {
+        retry.current = { text: trimmed, requestId: randomUUID() };
+      }
+      form.append("requestId", retry.current.requestId);
+    }
     for (const staged of sentFiles) form.append("file", staged.file, staged.file.name);
     const failure = await postGuest(
       `messages?${GUEST_SHARE_PARAM}=${encodeURIComponent(shareId)}`,
       form,
     );
     setSending(false);
-    setError(failure);
+    setError(failure?.message ?? null);
+    if (!failure?.uncertain) retry.current = null;
     // Keep anything typed or attached while the request was in flight.
     if (failure === null) {
       onSent();
@@ -794,7 +822,11 @@ function GuestComposer({
           </p>
         ) : (
           <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-            <T>The owner approves each message</T>
+            {canSendDirectly && files.length === 0 ? (
+              <T>Text messages send directly</T>
+            ) : (
+              <T>The owner approves each message</T>
+            )}
           </p>
         )}
         <button

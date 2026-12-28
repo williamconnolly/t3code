@@ -1,4 +1,8 @@
 import {
+  WORKING_THREAD_JUMP_KEYBINDING_COMMANDS,
+  type WorkingThreadJumpKeybindingCommand,
+} from "@t3tools/contracts/keybindings";
+import {
   type KeybindingCommand,
   type KeybindingShortcut,
   type KeybindingWhenNode,
@@ -56,6 +60,7 @@ export interface ShortcutMatchContext {
   isWeb: boolean;
   isDesktop: boolean;
   editableFocus?: boolean;
+  threadPanelFocus?: boolean;
   [key: string]: boolean;
 }
 
@@ -313,6 +318,14 @@ function matchShortcutCommand(
     ) {
       resolved.editableFocus = isEditableFocused(event.target ?? document.activeElement);
     }
+    if (
+      (extraContext?.threadPanelFocus ?? options?.context?.threadPanelFocus) === undefined &&
+      typeof document !== "undefined"
+    ) {
+      const target = event.target ?? document.activeElement;
+      resolved.threadPanelFocus =
+        target instanceof Element && target.closest('[data-workspace-area="sidebar"]') !== null;
+    }
     context = resolved;
     return resolved;
   };
@@ -450,11 +463,22 @@ export function threadJumpIndexFromCommand(command: string): number | null {
   return index === -1 ? null : index;
 }
 
-export function threadTraversalDirectionFromCommand(
+export function workingThreadJumpIndexFromCommand(
+  command: KeybindingCommand | null,
+): number | null {
+  const index = WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.indexOf(
+    command as WorkingThreadJumpKeybindingCommand,
+  );
+  return index === -1 ? null : index;
+}
+
+export function threadTraversalFromCommand(
   command: string | null,
-): "previous" | "next" | null {
-  if (command === "thread.previous") return "previous";
-  if (command === "thread.next") return "next";
+): { scope: "sidebar" | "working"; direction: "previous" | "next" } | null {
+  if (command === "thread.previous") return { scope: "sidebar", direction: "previous" };
+  if (command === "thread.next") return { scope: "sidebar", direction: "next" };
+  if (command === "thread.working.previous") return { scope: "working", direction: "previous" };
+  if (command === "thread.working.next") return { scope: "working", direction: "next" };
   return null;
 }
 
@@ -465,8 +489,9 @@ export function isThreadNavigationShortcut(
 ): boolean {
   const command = resolveShortcutCommand(event, keybindings, options);
   return (
-    threadTraversalDirectionFromCommand(command) !== null ||
-    threadJumpIndexFromCommand(command ?? "") !== null
+    threadTraversalFromCommand(command) !== null ||
+    threadJumpIndexFromCommand(command ?? "") !== null ||
+    workingThreadJumpIndexFromCommand(command) !== null
   );
 }
 

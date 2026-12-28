@@ -20,6 +20,20 @@ export const THREAD_JUMP_KEYBINDING_COMMANDS = [
 ] as const;
 export type ThreadJumpKeybindingCommand = (typeof THREAD_JUMP_KEYBINDING_COMMANDS)[number];
 
+export const WORKING_THREAD_JUMP_KEYBINDING_COMMANDS = [
+  "thread.jumpWorking.1",
+  "thread.jumpWorking.2",
+  "thread.jumpWorking.3",
+  "thread.jumpWorking.4",
+  "thread.jumpWorking.5",
+  "thread.jumpWorking.6",
+  "thread.jumpWorking.7",
+  "thread.jumpWorking.8",
+  "thread.jumpWorking.9",
+] as const;
+export type WorkingThreadJumpKeybindingCommand =
+  (typeof WORKING_THREAD_JUMP_KEYBINDING_COMMANDS)[number];
+
 export const MODEL_PICKER_JUMP_KEYBINDING_COMMANDS = [
   "modelPicker.jump.1",
   "modelPicker.jump.2",
@@ -36,6 +50,9 @@ export type ModelPickerJumpKeybindingCommand =
 
 const THREAD_KEYBINDING_COMMANDS = [
   "thread.stop",
+  "thread.scrollToEnd",
+  "thread.rename",
+  "thread.markUnread",
   "thread.steerQueuedMessage",
   "thread.editQueuedMessage",
   "thread.previous",
@@ -44,6 +61,8 @@ const THREAD_KEYBINDING_COMMANDS = [
   "thread.nextTurn",
   "thread.recent.next",
   "thread.recent.previous",
+  "thread.working.previous",
+  "thread.working.next",
   "thread.copyReference",
   "thread.toggleRead",
   "thread.settle",
@@ -52,6 +71,7 @@ const THREAD_KEYBINDING_COMMANDS = [
   "thread.regenerateTitle",
   "thread.undo",
   ...THREAD_JUMP_KEYBINDING_COMMANDS,
+  ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS,
 ] as const;
 
 const MODEL_PICKER_KEYBINDING_COMMANDS = [
@@ -65,6 +85,8 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "workspace.focusNext",
   "workspace.focusPrevious",
   "sidebar.toggle",
+  "thread.focusSearch",
+  "thread.openNotification",
   "navigation.back",
   "navigation.forward",
   "terminal.toggle",
@@ -104,6 +126,7 @@ export const STATIC_KEYBINDING_COMMANDS = [
   "composer.dictation",
   "composer.host",
   "composer.cycleHost",
+  "composer.toggleModel",
   "composer.effort",
   "composer.increaseEffort",
   "composer.decreaseEffort",

@@ -101,16 +101,21 @@ if (process.argv.includes("--version")) {
 
 const layerDesktopEnvironment = Layer.unwrap(
   Effect.gen(function* () {
-    const metadata = yield* Effect.service(ElectronApp.ElectronApp).pipe(
-      Effect.flatMap((app) => app.metadata),
-    );
+    const app = yield* ElectronApp.ElectronApp;
+    const metadata = yield* app.metadata;
     const platform = yield* HostProcess.Platform;
     const processArch = yield* HostProcess.Architecture;
+    const packagedName =
+      metadata.isPackaged && (platform === "darwin" || platform === "win32")
+        ? Electron.app.getName()
+        : undefined;
+    // Electron falls back to the internal package name when a build omits productName.
     return DesktopEnvironment.layer({
       dirname: __dirname,
       homeDirectory: NodeOS.homedir(),
       platform,
       processArch,
+      ...(packagedName && packagedName !== "t3code" ? { packagedProductName: packagedName } : {}),
       ...metadata,
     });
   }),

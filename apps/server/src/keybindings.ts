@@ -1,3 +1,4 @@
+import { WORKING_THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 import {
   KeybindingCommand,
   KeybindingRule,
@@ -117,6 +118,24 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
   readonly replaceWith?: KeybindingRule;
 }> = [
   {
+    id: "navigation.back:ctrl+q",
+    match: { key: "mod+[", command: "navigation.back", when: "!terminalFocus" },
+    add: {
+      key: "ctrl+q",
+      command: "navigation.back",
+      when: "!terminalFocus && (isMac || isWeb)",
+    },
+  },
+  {
+    id: "navigation.forward:ctrl+shift+q",
+    match: { key: "mod+]", command: "navigation.forward", when: "!terminalFocus" },
+    add: {
+      key: "ctrl+shift+q",
+      command: "navigation.forward",
+      when: "!terminalFocus && (isMac || isWeb)",
+    },
+  },
+  {
     id: "thread.next:ctrl+tab",
     match: { key: "ctrl+tab", command: "thread.recent.next", when: "isDesktop" },
     replaceWith: defaultKeybinding("thread.next", "ctrl+tab"),
@@ -164,7 +183,78 @@ const LATE_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     add: defaultKeybinding("usage.period.quarter", "mod+alt+4"),
     replaceWith: defaultKeybinding("usage.period.quarter", "mod+shift+4"),
   },
+  {
+    id: "thread.next:cmd+arrowup",
+    match: { key: "mod+shift+]", command: "thread.next" },
+    add: {
+      key: "cmd+arrowup",
+      command: "thread.next",
+      when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+    },
+  },
+  {
+    id: "thread.previous:cmd+arrowdown",
+    match: { key: "mod+shift+[", command: "thread.previous" },
+    add: {
+      key: "cmd+arrowdown",
+      command: "thread.previous",
+      when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+    },
+  },
 ];
+
+const WORKING_THREAD_JUMP_MIGRATION = "thread.jumpWorking:inherit-defaults";
+const SCROLL_TO_END_FOCUS_MIGRATION = "thread.scrollToEnd:threadPanelFocus";
+const LEGACY_SCROLL_TO_END = {
+  key: "mod+arrowdown",
+  command: "thread.scrollToEnd",
+  when: "!terminalFocus && !previewFocus && (composerFocus || !editableFocus)",
+} as const satisfies KeybindingRule;
+const SCOPED_SCROLL_TO_END = {
+  ...LEGACY_SCROLL_TO_END,
+  when: `!(isMac && threadPanelFocus) && ${LEGACY_SCROLL_TO_END.when}`,
+};
+const DEFAULT_KEYBINDING_MIGRATION_IDS = [
+  WORKING_THREAD_JUMP_MIGRATION,
+  SCROLL_TO_END_FOCUS_MIGRATION,
+  ...LATE_DEFAULT_KEYBINDINGS.map((late) => late.id),
+];
+
+const workingThreadJumpCommands = new Set<KeybindingRule["command"]>(
+  WORKING_THREAD_JUMP_KEYBINDING_COMMANDS,
+);
+const persistedDefaultKeybindings = DEFAULT_KEYBINDINGS.filter(
+  (rule) => !workingThreadJumpCommands.has(rule.command),
+);
+const stockWorkingThreadJumpRules = new Set(
+  [
+    ...DEFAULT_KEYBINDINGS.filter((rule) => workingThreadJumpCommands.has(rule.command)),
+    ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
+      key: `cmd+ctrl+${index + 1}`,
+      command,
+      when: "!terminalFocus && !modelPickerOpen && isMac",
+    })),
+    ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
+      key: `ctrl+${index + 1}`,
+      command,
+      when: "!terminalFocus && !modelPickerOpen && isDesktop && isMac",
+    })),
+  ].map(keybindingRuleIdentity),
+);
+
+function inheritWorkingThreadJumpDefaults(rules: readonly KeybindingRule[]) {
+  const customizedCommands = new Set(
+    rules
+      .filter((rule) => !stockWorkingThreadJumpRules.has(keybindingRuleIdentity(rule)))
+      .map((rule) => rule.command),
+  );
+  // Inheritance is per command. Keep a stock rule alongside any alternate binding for that slot.
+  return rules.filter(
+    (rule) =>
+      customizedCommands.has(rule.command) ||
+      !stockWorkingThreadJumpRules.has(keybindingRuleIdentity(rule)),
+  );
+}
 
 function keybindingShortcutContext(rule: KeybindingRule): string | null {
   const parsed = parseKeybindingShortcut(rule.key);
@@ -574,11 +664,11 @@ const make = Effect.gen(function* () {
       );
       const configExists = yield* readConfigExists;
       if (!configExists) {
-        yield* writeConfigAtomically(DEFAULT_KEYBINDINGS);
-        if (pendingLateDefaults.length > 0) {
+        yield* writeConfigAtomically(persistedDefaultKeybindings);
+        if (DEFAULT_KEYBINDING_MIGRATION_IDS.some((id) => !appliedMigrationIds.has(id))) {
           yield* recordAppliedMigrations([
             ...appliedMigrationIds,
-            ...LATE_DEFAULT_KEYBINDINGS.map((late) => late.id),
+            ...DEFAULT_KEYBINDING_MIGRATION_IDS,
           ]);
         }
         yield* Cache.invalidate(resolvedConfigCache, resolvedConfigCacheKey);
@@ -596,7 +686,19 @@ const make = Effect.gen(function* () {
         );
         return;
       }
-      const customConfig = runtimeConfig.keybindings;
+      const migrateWorkingJumps = !appliedMigrationIds.has(WORKING_THREAD_JUMP_MIGRATION);
+      let customConfig = migrateWorkingJumps
+        ? inheritWorkingThreadJumpDefaults(runtimeConfig.keybindings)
+        : runtimeConfig.keybindings;
+      const migrateScrollToEnd = !appliedMigrationIds.has(SCROLL_TO_END_FOCUS_MIGRATION);
+      const hasLegacyScrollToEnd =
+        migrateScrollToEnd &&
+        customConfig.some((rule) => isSameKeybindingRule(rule, LEGACY_SCROLL_TO_END));
+      if (hasLegacyScrollToEnd) {
+        customConfig = customConfig.map((rule) =>
+          isSameKeybindingRule(rule, LEGACY_SCROLL_TO_END) ? SCOPED_SCROLL_TO_END : rule,
+        );
+      }
       const existingCommands = new Set(customConfig.map((entry) => entry.command));
       const missingDefaults: KeybindingRule[] = [];
       const shortcutConflictWarnings: Array<{
@@ -605,7 +707,7 @@ const make = Effect.gen(function* () {
         key: string;
         when: string | null;
       }> = [];
-      for (const defaultRule of DEFAULT_KEYBINDINGS) {
+      for (const defaultRule of persistedDefaultKeybindings) {
         if (existingCommands.has(defaultRule.command)) {
           continue;
         }
@@ -656,7 +758,7 @@ const make = Effect.gen(function* () {
         });
       }
       if (missingDefaults.length > 0) {
-        const matchingDefaults = Array.filterMap(DEFAULT_KEYBINDINGS, (defaultRule) =>
+        const matchingDefaults = Array.filterMap(persistedDefaultKeybindings, (defaultRule) =>
           customConfig.some((entry) => isSameKeybindingRule(entry, defaultRule))
             ? Result.succeed(defaultRule.command)
             : Result.failVoid,
@@ -683,12 +785,19 @@ const make = Effect.gen(function* () {
       const replacements = matchedDefaults.filter(
         ({ add, replaceWith }) => replaceWith && (!add || defaultsToAppend.includes(add)),
       );
-      if (defaultsToAppend.length > 0 || replacements.length > 0) {
+      if (
+        defaultsToAppend.length > 0 ||
+        replacements.length > 0 ||
+        hasLegacyScrollToEnd ||
+        customConfig.length !== runtimeConfig.keybindings.length
+      ) {
         // With no issues every entry decoded, so the written-back raw entries line up by index.
         const updatedConfig = customConfig.map(
           (entry, index) =>
             replacements.find((late) => isSameKeybindingRule(entry, late.match))?.replaceWith ??
-            runtimeConfig.entries[index],
+            (hasLegacyScrollToEnd || customConfig.length !== runtimeConfig.keybindings.length
+              ? entry
+              : runtimeConfig.entries[index]),
         );
         yield* writeConfigAtomically([...defaultsToAppend, ...updatedConfig]);
         yield* reloadAndEmitIfChanged;
@@ -696,10 +805,12 @@ const make = Effect.gen(function* () {
       const settledLateDefaults = pendingLateDefaults.filter(
         (late) => !late.add || !skippedDefaults.includes(late.add),
       );
-      if (settledLateDefaults.length > 0) {
+      if (settledLateDefaults.length > 0 || migrateWorkingJumps || migrateScrollToEnd) {
         yield* recordAppliedMigrations([
           ...appliedMigrationIds,
           ...settledLateDefaults.map((late) => late.id),
+          ...(migrateWorkingJumps ? [WORKING_THREAD_JUMP_MIGRATION] : []),
+          ...(migrateScrollToEnd ? [SCROLL_TO_END_FOCUS_MIGRATION] : []),
         ]);
       }
     }),

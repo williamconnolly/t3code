@@ -35,6 +35,7 @@ import {
 import { resolveThreadOpenRoute } from "../lib/sideChatPane";
 import { isWindowsPlatform, randomUUID } from "../lib/utils";
 import { selectActiveRightPanelSurface, useRightPanelStore } from "../rightPanelStore";
+import { registerCommands } from "../shortcuts/dispatcher";
 import { environmentSummaries, environmentUnreachableAtom } from "../state/presentation";
 import { environmentShell } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
@@ -450,6 +451,7 @@ export function startThreadNotifications(
         description: thread.title,
         data: {
           hideCopyButton: true,
+          openThreadNotification: true,
           leadingIcon:
             kind === "completion" ? (
               <CircleCheckIcon aria-hidden className="size-4 text-success-foreground" />
@@ -824,8 +826,26 @@ export function startThreadNotifications(
   });
   onSettings();
 
+  const visibleOpenThreadAction = () =>
+    document.querySelector<HTMLButtonElement>(
+      "[data-open-thread-notification]:not([data-ending-style], [data-limited]) " +
+        '> :is(:not([data-action-collapsed]), [data-expanded]) [data-slot="toast-action"]',
+    );
+  const unregisterShortcut = registerCommands(
+    {
+      "thread.openNotification": (event) => {
+        const action = visibleOpenThreadAction();
+        if (!action || event.repeat) return false;
+        event.preventDefault();
+        action.click();
+      },
+    },
+    { context: () => ({ threadNotificationVisible: visibleOpenThreadAction() !== null }) },
+  );
+
   void nativeNotifications?.setReady(true).catch(() => undefined);
   return () => {
+    unregisterShortcut();
     unsubscribeHydration?.();
     stopNativeEvents?.();
     void nativeNotifications?.setReady(false).catch(() => undefined);

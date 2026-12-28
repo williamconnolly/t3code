@@ -16,6 +16,18 @@ In the command palette on web and desktop, `mod+c` copies the highlighted thread
 
 Set **Settings → Chat → Send shortcut** for Enter. Shift+Enter inserts a newline. See [queueing and steering](./composer.md#send-while-the-agent-is-working).
 
+On macOS, `cmd+ctrl+m` switches between Codex gpt-6.1-sol and Claude Opus 5.5.
+From another model it selects Sol. Both providers must be available in the current
+environment. Rebind **Composer: Toggle Sol / Opus** in Keybindings.
+
+## Jump to a working thread
+
+Working threads appear below the sidebar toolbar. On macOS, hold `Ctrl` to see project names and shortcuts. Use `Ctrl+1` through `Ctrl+9` to open the corresponding thread, or click its row.
+
+Working threads show elapsed time and the environment icon. To show only one, use **Settings → Appearance → Sidebar thread rows → Customize** and choose under **Working panel detail**.
+
+Use **Add keybinding** in **Settings → Keybindings** to assign **Thread: Next in Working** and **Thread: Previous in Working**. From outside Working, Next opens the first thread and Previous opens the last. In the macOS desktop app, free or remap **Preview: Toggle** and **Pull Request: Copy Number** to use `Cmd+Shift+J` for Next and `Cmd+Shift+K` for Previous.
+
 ## Hardware keyboards on iPad and Android
 
 Mobile lets you change Return behavior. The web and desktop shortcut editor and F6 navigation are unavailable here.
@@ -44,7 +56,7 @@ Join modifiers and keys with `+` (`mod`, `cmd`/`meta`, `ctrl`/`control`, `alt`/`
 
 ### When conditions
 
-Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isMac`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
+Available context keys: `terminalFocus`, `terminalOpen`, `previewFocus`, `previewOpen`, `rightPanelOpen`, `modelPickerOpen`, `usagePageOpen`, `threadPanelFocus`, `composerFocus`, `draftThreadRoute`, `turnRunning`, `composerEmpty`, `editableFocus`, `isMac`, `isWeb`, `isDesktop`. Unknown keys evaluate to `false`.
 
 Combine with `!`, `&&`, `||`, and parentheses:
 
@@ -53,6 +65,10 @@ Combine with `!`, `&&`, `||`, and parentheses:
 ```
 
 > Tip: `mod+1`–`mod+9` default to `isDesktop` so they don't hijack browser tabs. Remove that condition in Settings if you want thread jumps on web.
+
+On macOS, `Ctrl+1`–`Ctrl+9` open threads in Working in sidebar order. Hold `Ctrl` to see the shortcuts. Remap **Thread: Jump to Working** commands in **Settings → Keybindings**.
+
+On macOS, focus the thread panel to use `Cmd+Up` for the next thread and `Cmd+Down` for the previous thread. In chat, `Cmd+Down` still scrolls to the bottom.
 
 ## Precedence
 

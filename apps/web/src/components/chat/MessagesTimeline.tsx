@@ -203,6 +203,7 @@ function timelineListStateFor(identity: string): {
     workGroupViewState: rememberedPosition?.disclosures?.workGroupState ?? {
       scrollPositions: new Map(),
       expandedEntries: new Set(),
+      entryExpansionOverrides: new Map(),
     },
   };
 }
@@ -537,6 +538,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     ...timelineListStateFor(listIdentityKey),
     findOpenAtOpening: findOpen,
   }));
+  const traceExpanded = useClientSettings((settings) => settings.chatTraceDetail === "expanded");
+  const [expansionOverrides, setExpansionOverrides] = useState<ReadonlyMap<string, boolean>>(
+    () => listState.rememberedPosition?.disclosures?.expansionOverrides ?? new Map(),
+  );
   const [runFolds, setRunFolds] = useState(
     () => listState.rememberedPosition?.disclosures?.runs ?? INITIAL_RUN_FOLDS,
   );
@@ -561,6 +566,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     () => new Map(),
   );
   const [fullscreenAppRowId, setFullscreenAppRowId] = useState<string | null>(null);
+  let paintedExpansionOverrides = expansionOverrides;
   let paintedRunFolds = runFolds;
   let paintedExpandedWorkGroupIds = expandedWorkGroupIds;
   let paintedExpandedAttemptIds = expandedAttemptIds;
@@ -584,6 +590,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     paintedRunFolds = rememberedPosition?.disclosures?.runs ?? INITIAL_RUN_FOLDS;
     paintedExpandedWorkGroupIds = rememberedPosition?.disclosures?.workGroups ?? new Set();
     paintedExpandedAttemptIds = rememberedPosition?.disclosures?.attempts ?? new Set();
+    paintedExpansionOverrides = rememberedPosition?.disclosures?.expansionOverrides ?? new Map();
+    setExpansionOverrides(paintedExpansionOverrides);
     setRunFolds(paintedRunFolds);
     setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
     setExpandedAttemptIds(paintedExpandedAttemptIds);
@@ -610,13 +618,25 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // Turn and attempt folds reveal later rows rather than growing their own row.
   const onToggleTurnFold = (runId: RunId) => {
     preserveDisclosurePosition(`turn-fold:${runId}`);
-    setRunFolds((folds) => toggleRunFold(folds, runId));
+    const key = `run:${runId}`;
+    const expanded =
+      paintedExpansionOverrides.get(key) ??
+      (traceExpanded || paintedRunFolds.expandedRunIds.has(runId));
+    setExpansionOverrides(new Map(paintedExpansionOverrides).set(key, !expanded));
+    setRunFolds((folds) =>
+      folds.expandedRunIds.has(runId) === expanded ? toggleRunFold(folds, runId) : folds,
+    );
   };
   const onToggleWorkGroup = (groupId: string, anchorKey: string) => {
     preserveDisclosurePosition(anchorKey, true);
+    const key = `group:${groupId}`;
+    const expanded =
+      paintedExpansionOverrides.get(key) ??
+      (traceExpanded || paintedExpandedWorkGroupIds.has(groupId));
+    setExpansionOverrides(new Map(paintedExpansionOverrides).set(key, !expanded));
     setExpandedWorkGroupIds((existing) => {
       const next = new Set(existing);
-      if (next.has(groupId)) {
+      if (expanded) {
         next.delete(groupId);
       } else {
         next.add(groupId);
@@ -789,6 +809,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     expandedRunIds,
     subagentRequests,
     expandedAttemptIds: visibleExpandedAttemptIds,
+    traceExpanded,
+    expansionOverrides: activeFindRunId
+      ? new Map(paintedExpansionOverrides).set(`run:${activeFindRunId}`, true)
+      : paintedExpansionOverrides,
     expandedWorkGroupIds: paintedExpandedWorkGroupIds,
     isWorking,
     runlessWorkActive,
@@ -1180,6 +1204,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
           scrollOffset: element.scrollTop,
           atEnd: isAtEnd,
           disclosures: {
+            expansionOverrides: paintedExpansionOverrides,
             runs: paintedRunFolds,
             workGroups: paintedExpandedWorkGroupIds,
             attempts: paintedExpandedAttemptIds,
@@ -1540,6 +1565,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onReplyToResponse,
     listRef,
     timestampFormat,
+    traceExpanded,
     routeThreadKey,
     threadRef: citationThreadRef,
     readAloudEnabled: readAloudSettings.provider !== "off",

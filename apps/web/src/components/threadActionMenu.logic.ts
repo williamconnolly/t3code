@@ -635,7 +635,13 @@ export function buildThreadActionMenuItems(
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "mail-open" }]
       : []),
     ...(state.canShareWithGuest
-      ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
+      ? [
+          {
+            id: "share-guest" as const,
+            label: resolve(msg("Share with guests")),
+            icon: "user-plus",
+          },
+        ]
       : []),
     ...(state.canMoveWorkspace
       ? [
@@ -701,6 +707,7 @@ export function buildThreadActionMenuItems(
       icon: "copy",
       children: copyChildren(state.branch, resolve),
     },
+    { id: "copy-thread", label: resolve(msg("Copy thread")), icon: "message-square" },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {
       id: "archive",
