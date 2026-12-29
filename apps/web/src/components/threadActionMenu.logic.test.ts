@@ -32,6 +32,16 @@ const baseState: ThreadActionMenuState = {
 };
 
 describe("buildThreadActionMenuItems", () => {
+  it("offers one thread link and keeps the raw ID under Copy other", () => {
+    const items = buildThreadActionMenuItems(baseState);
+    expect(items.filter((item) => item.id === "copy-thread")).toMatchObject([
+      { label: "Copy link" },
+    ]);
+    expect(items.find((item) => item.id === "copy")?.children).toContainEqual(
+      expect.objectContaining({ id: "copy-thread-id" }),
+    );
+  });
+
   it.each([false, true])(
     "disables both lifecycle directions without permission (reversed: %s)",
     (reversed) => {
