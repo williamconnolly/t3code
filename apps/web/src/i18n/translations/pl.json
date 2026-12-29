@@ -13324,5 +13324,17 @@
   "fd2b8923e9d7c1fa": "Save as to-do",
   "6d71cb94b72179d9": "{guestName} może wysyłać wiadomości tekstowe bezpośrednio",
   "f7ae36d436beca9d": "Wyślij i zaufaj tej przeglądarce",
-  "86291f84642c2ad0": "Wiadomości tekstowe są wysyłane bezpośrednio"
+  "86291f84642c2ad0": "Wiadomości tekstowe są wysyłane bezpośrednio",
+  "e4d12db2ce4bc3a8": "Zakończ tryb głosowy",
+  "265febdb31af0b5f": "Uruchom tryb głosowy",
+  "7e777c14cdab42ff": "Ustaw prywatny klucz OpenAI na serwerze wątku w ~/.config/t3code/openai-live-key (tryb 600).",
+  "a9841277cc598d7e": "Nie udało się uruchomić GPT-Live. Sprawdź klucz API i rozliczenia.",
+  "7bb3da58121f88b6": "Zezwól na dostęp do mikrofonu i spróbuj ponownie.",
+  "5cf7d8261f0d8c78": "Nie udało się odtworzyć odpowiedzi głosowej.",
+  "46d336ca8a935d76": "Rozłączono GPT-Live. Uruchom tryb głosowy, aby połączyć ponownie.",
+  "8ce57555434a44eb": "Zakończono 10-minutową sesję głosową.",
+  "afefba9106eb12be": "GPT-Live",
+  "54f12fd4757a8e98": "Uruchom GPT-Live. Dźwięk i odpowiedzi agenta trafiają do OpenAI. Obowiązują opłaty za API.",
+  "c47a3abae5477d4a": "Composer: Uruchom lub zakończ tryb głosowy",
+  "fe4794d6ee4b402b": "W istniejącym wątku kliknij falę obok mikrofonu. Dźwięk i odpowiedzi agenta trafiają do OpenAI. Obowiązują opłaty za API. Naciśnij Esc, aby zakończyć."
 }
