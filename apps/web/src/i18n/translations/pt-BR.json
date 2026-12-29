@@ -13272,5 +13272,17 @@
   "3198caa78d5a07ea": "A new link ends the current one.",
   "055be24685cd6eff": "Compact (default)",
   "f7ae36d436beca9d": "Enviar e confiar neste navegador",
-  "86291f84642c2ad0": "Mensagens de texto são enviadas diretamente"
+  "86291f84642c2ad0": "Mensagens de texto são enviadas diretamente",
+  "e4d12db2ce4bc3a8": "Encerrar modo de voz",
+  "265febdb31af0b5f": "Iniciar modo de voz",
+  "7e777c14cdab42ff": "Configure uma chave privada da OpenAI no servidor da conversa em ~/.config/t3code/openai-live-key (modo 600).",
+  "a9841277cc598d7e": "Não foi possível iniciar o GPT-Live. Verifique sua chave de API e o faturamento.",
+  "7bb3da58121f88b6": "Permita o acesso ao microfone e tente novamente.",
+  "5cf7d8261f0d8c78": "Não foi possível reproduzir a resposta de voz.",
+  "46d336ca8a935d76": "GPT-Live desconectado. Inicie o modo de voz para reconectar.",
+  "8ce57555434a44eb": "A sessão de voz de 10 minutos terminou.",
+  "afefba9106eb12be": "GPT-Live",
+  "54f12fd4757a8e98": "Iniciar GPT-Live. O áudio e as respostas do agente são enviados à OpenAI. Há cobrança pelo uso da API.",
+  "c47a3abae5477d4a": "Editor: iniciar ou encerrar modo de voz",
+  "fe4794d6ee4b402b": "Use a onda ao lado do microfone em uma conversa existente. O áudio e as respostas do agente são enviados à OpenAI. Há cobrança pelo uso da API. Pressione Esc para parar."
 }

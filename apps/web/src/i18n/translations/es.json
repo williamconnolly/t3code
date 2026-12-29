@@ -13318,5 +13318,17 @@
   "3198caa78d5a07ea": "A new link ends the current one.",
   "055be24685cd6eff": "Compact (default)",
   "f7ae36d436beca9d": "Enviar y confiar en este navegador",
-  "86291f84642c2ad0": "Los mensajes de texto se envían directamente"
+  "86291f84642c2ad0": "Los mensajes de texto se envían directamente",
+  "e4d12db2ce4bc3a8": "Terminar modo de voz",
+  "265febdb31af0b5f": "Iniciar modo de voz",
+  "7e777c14cdab42ff": "Configura una clave privada de OpenAI en el servidor del hilo en ~/.config/t3code/openai-live-key (modo 600).",
+  "a9841277cc598d7e": "OpenAI no pudo iniciar GPT-Live. Revisa tu clave de API y la facturación.",
+  "7bb3da58121f88b6": "Permite el acceso al micrófono e inténtalo de nuevo.",
+  "5cf7d8261f0d8c78": "No se pudo reproducir la respuesta de voz.",
+  "46d336ca8a935d76": "GPT-Live se desconectó. Inicia el modo de voz para volver a conectar.",
+  "8ce57555434a44eb": "Terminó la sesión de voz de 10 minutos.",
+  "afefba9106eb12be": "GPT-Live",
+  "54f12fd4757a8e98": "Inicia GPT-Live. El audio y las respuestas del agente se envían a OpenAI. Se aplican tarifas de API.",
+  "c47a3abae5477d4a": "Cuadro de mensaje: iniciar o terminar modo de voz",
+  "fe4794d6ee4b402b": "Usa la onda junto al micrófono en un hilo existente. El audio y las respuestas del agente se envían a OpenAI. Se aplican tarifas de API. Pulsa Esc para terminar."
 }

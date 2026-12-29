@@ -13056,5 +13056,17 @@
   "3198caa78d5a07ea": "A new link ends the current one.",
   "055be24685cd6eff": "Compact (default)",
   "f7ae36d436beca9d": "Skicka och lita på den här webbläsaren",
-  "86291f84642c2ad0": "Textmeddelanden skickas direkt"
+  "86291f84642c2ad0": "Textmeddelanden skickas direkt",
+  "e4d12db2ce4bc3a8": "Avsluta röstläge",
+  "265febdb31af0b5f": "Starta röstläge",
+  "7e777c14cdab42ff": "Konfigurera en privat OpenAI-nyckel på trådens server i ~/.config/t3code/openai-live-key (läge 600).",
+  "a9841277cc598d7e": "Kunde inte starta GPT-Live. Kontrollera API-nyckeln och faktureringen.",
+  "7bb3da58121f88b6": "Tillåt mikrofonåtkomst och försök igen.",
+  "5cf7d8261f0d8c78": "Kunde inte spela upp röstsvar.",
+  "46d336ca8a935d76": "GPT-Live kopplades från. Starta röstläget för att ansluta igen.",
+  "8ce57555434a44eb": "Röstsessionen på 10 minuter har avslutats.",
+  "afefba9106eb12be": "GPT-Live",
+  "54f12fd4757a8e98": "Starta GPT-Live. Ljud och agentsvar skickas till OpenAI. API-avgifter tillkommer.",
+  "c47a3abae5477d4a": "Inmatningsfält: starta eller avsluta röstläge",
+  "fe4794d6ee4b402b": "Använd vågformen bredvid mikrofonen i en befintlig tråd. Ljud och agentsvar skickas till OpenAI. API-avgifter tillkommer. Avsluta med Esc."
 }

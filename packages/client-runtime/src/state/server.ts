@@ -1992,6 +1992,10 @@ export function createServerEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => JSON.stringify([environmentId, input]),
       },
     }),
+    startLiveVoice: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:start-live-voice",
+      tag: WS_METHODS.serverStartLiveVoice,
+    }),
     refreshProviders: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:refresh-providers",
       tag: WS_METHODS.serverRefreshProviders,
