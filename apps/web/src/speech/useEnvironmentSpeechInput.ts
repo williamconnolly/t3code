@@ -559,9 +559,13 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     recordingStartedAt: owns ? snapshot.recordingStartedAt : null,
     preparing: state.phase === "preparing",
     blocksSubmission: voiceInputBlocksSubmission(state),
+    busyElsewhere,
+
     freezesEditor: voiceInputBlocksSubmission(state),
     start,
     submitAfterDictation,
+    /** The session this editor records with, read when called; a raw recording keeps its own. */
+    readSession: useStableCallback(() => latestRef.current.session),
     stop: useStableCallback(() => (owns && session ? session.stop() : Promise.resolve())),
     cancel: useStableCallback(() => {
       startRequestRef.current += 1;

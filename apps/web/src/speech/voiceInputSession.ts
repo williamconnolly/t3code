@@ -273,6 +273,10 @@ export class VoiceInputSession {
     return this.controller.currentState;
   }
 
+  get hasPendingSubmission(): boolean {
+    return this.pendingSubmission !== null;
+  }
+
   get ownerKey(): string | null {
     return this.target?.ownerKey ?? null;
   }

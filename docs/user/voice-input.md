@@ -22,6 +22,17 @@ In **Settings → Voice → Transcription**, filter by language, download a mode
 - Configure tap vs. hold behavior in **Settings → Voice → Dictation shortcut** (**Auto**, **Hold**, or **Toggle**), or remap the chord in [Keybindings](./keybindings.md).
 - Pressing **Send** (or Save/Comment/Submit) while recording finishes transcription and submits automatically.
 
+## Voice mode
+
+Voice mode lets you talk with a thread's agent hands-free on web and desktop. Press the voice mode button beside the microphone, or choose **Start voice mode** in the command palette. You can bind a shortcut to it in [Keybindings](./keybindings.md).
+
+- **Listening**: Speak as you would when dictating. When you stop talking for about a second, your message is sent. Your transcription settings, dictionary, cleanup, and **Raw audio** apply as usual.
+- **Working**: The agent works on your message. The microphone is off.
+- **Reading the reply**: When the agent finishes, your browser reads its reply with the system voice. Press the voice mode button or `Esc` to stop the reading and talk again.
+- **Paused**: Voice mode waits while the agent needs an approval or an answer, and continues once you give it. If a turn fails or is stopped, press **Resume** to talk again.
+
+Voice mode turns off when you open another thread, close the tab, press `Esc` while it's listening, or stay quiet for 2 minutes. You can still type and press **Send** yourself at any time. The microphone stays closed while a reply is read, so speaking over it doesn't interrupt it.
+
 ## Improve recognition and cleanup
 
 - **Language & translation**: Pick a language or **Auto** (plus **Translate to English** where supported).
