@@ -707,7 +707,6 @@ export function buildThreadActionMenuItems(
       icon: "copy",
       children: copyChildren(state.branch, resolve),
     },
-    { id: "copy-thread", label: resolve(msg("Copy thread")), icon: "message-square" },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {
       id: "archive",
