@@ -77,6 +77,8 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
 
 ## Verifying
 
+- **Keyboard shortcuts.** Before changing shortcuts, start watching the target environment's server logs or app for keybinding warnings. After saving, check the new `keybindingsUpdated.payload.issues` or the app's alert. A successful `keybindings.emitChange` trace does not rule out invalid entries.
+  Validate the entire active `keybindings.json` against the target build's `KeybindingsConfig` and compile every rule. An unrelated stale command can trigger the alert. Diagnose and fix errors yourself, preserve unrelated shortcuts, and recheck after reload. If live verification is unavailable, say what you verified without asking the user to paste the alert.
 - Before you push, run `vp run check:changed`. **Do not run repo-wide checks** (`vp check`, `vp run -r test`, `vp run -r typecheck`) unless asked—CI owns the full suite.
 - Iterate with `vp test run <files>` (add `-t "<name>"` for large files) and `vp run typecheck` (`effect-tsgo tsrs --noEmit`). Run `node -e` snippets from the owning package (`effect` does not resolve from repo root).
 - Follow [15_testing.md](docs/internals/15_testing.md) for what to test, bug-fix proof, draining async work (no sleeps/polling), web browser tests (`await using screen = await render(...)`), and real-app [Scenarios](docs/internals/15_testing.md#scenarios) (`vp run scenarios:prove`).
