@@ -279,6 +279,22 @@ describe("V2 thread find", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect("streams matches without the legacy event index", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const projection = yield* setup;
+      yield* sql`DROP INDEX idx_orch_events_stream_sequence`;
+      yield* putItems([item("selected", 1, "local local")]);
+
+      const frames = yield* projection
+        .searchThreadStream({ threadId, query: "local" })
+        .pipe(Stream.runCollect);
+
+      assert.equal(frames.at(-1)?.totalMatches, 2);
+      assert.equal(frames.at(-1)?.match?.entryId, "selected");
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.effect("returns bounded navigation counts around the selection, including wraparound", () =>
     Effect.gen(function* () {
       const projection = yield* setup;
