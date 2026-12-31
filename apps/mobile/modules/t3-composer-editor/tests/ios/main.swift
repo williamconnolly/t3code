@@ -217,6 +217,39 @@ do {
   check((size?["width"] as? CGFloat ?? 0) > 210, "A one-line suggestion must retain its width after expansion")
 }
 
+// An inline or wrapped suggestion can be sent without focusing the editor.
+do {
+  let view = makeEditor("")
+  view.setEditable(true)
+  let suggestion = "Show the remaining changes next"
+  view.setPlaceholder(suggestion)
+  view.setPlaceholderHint("Send")
+  view.setPlaceholderActionEnabled(true)
+  view.layoutIfNeeded()
+  let button = view.subviews.compactMap { $0 as? UIButton }.first!
+  check(!button.isHidden && button.accessibilityLabel == "Send", "The suggestion must expose a Send button")
+  let inlineBottom = button.frame.maxY
+  view.frame.size.width = 160
+  view.layoutIfNeeded()
+  check(!button.isHidden && button.frame.maxY > inlineBottom, "The button must follow the wrapped hint")
+  let promptStart = CGPoint(x: 8, y: view.editor.textContainerInset.top + 6)
+  check(view.hitTest(promptStart, with: nil) !== button, "The prompt text must still focus the editor")
+  let buttonCenter = CGPoint(x: button.frame.midX, y: button.frame.midY)
+  check(view.hitTest(buttonCenter, with: nil) === button, "Taps on the hint must reach the button")
+  // The UIKit harness has no UIApplication to deliver control events.
+  let action = NSSelectorFromString(button.actions(forTarget: view, forControlEvent: .primaryActionTriggered)!.first!)
+  _ = view.perform(action)
+  check(view.onComposerPlaceholderAction.payloads.last?["placeholder"] as? String == suggestion,
+        "The button did not dispatch the displayed suggestion")
+  check(!view.editor.isFirstResponder && view.text.isEmpty, "The button must not focus or edit the input")
+
+  view.setControlledDocumentJson(document("my draft", revision: 0))
+  view.layoutIfNeeded()
+  check(button.isHidden, "Typing must hide the suggestion button")
+  _ = view.perform(action)
+  check(view.onComposerPlaceholderAction.payloads.count == 1, "A stale tap must not send over a draft")
+}
+
 // The placeholder label is hidden from VoiceOver, so the text view must carry it.
 do {
   let view = makeEditor("")

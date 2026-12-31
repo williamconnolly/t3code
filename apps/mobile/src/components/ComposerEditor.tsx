@@ -293,6 +293,7 @@ export function ComposerEditor({
         readResetGeneration={readResetGeneration}
         readOnly={props.readOnly || importing}
         onSubmit={importing ? undefined : props.onSubmit}
+        onPlaceholderAction={importing ? undefined : props.onPlaceholderAction}
         clipboardFragment={clipboardFragment ?? undefined}
         onPasteContext={(clipboard) => void pasteContext(clipboard)}
         context={draft.context}

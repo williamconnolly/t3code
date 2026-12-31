@@ -1609,8 +1609,22 @@ export const Composer = memo(function Composer(props: {
     }
     settle(failure, failure !== null ? reviewComments.restore : undefined);
   };
-  const send = async (followUp?: ActiveTurnComposerAction) => {
-    if (!canSend || sendInFlightRef.current || !attachmentsCurrent()) return;
+  const send = async (followUp?: ActiveTurnComposerAction, suggestion?: string) => {
+    if (sendInFlightRef.current || !attachmentsCurrent()) return;
+    if (suggestion === undefined) {
+      if (!canSend) return;
+    } else {
+      if (
+        !sendOpen ||
+        dictating ||
+        shownDraftKey.current !== draftKey ||
+        draftRef.current !== "" ||
+        editor.current?.readDocument().text !== ""
+      ) {
+        return;
+      }
+      replaceDraft(suggestion);
+    }
     const sending = attachments;
     const typed = draftRef.current;
     const text = trimMessageText(typed);
@@ -1724,7 +1738,9 @@ export const Composer = memo(function Composer(props: {
     draft === ""
       ? (suggestion?.height ?? textSize.height)
       : Math.max(textSize.height, expandedForSuggestion ? suggestion.height : 0);
-  const suggestionHint = m(msg("Space to use"));
+  const suggestionHint = Platform.OS === "ios" ? m(msg("Send")) : m(msg("Space to use"));
+  const canSendSuggestion =
+    Platform.OS === "ios" && offeredPromptSuggestion !== null && sendOpen && !dictating;
   // A new offer is sized from a native measure before it draws. The editor's own report lands
   // frames later, so the offer would wrap in the one-row composer, then grow and shrink.
   useLayoutEffect(() => {
@@ -2193,6 +2209,14 @@ export const Composer = memo(function Composer(props: {
               <ComposerEditor
                 placeholder={offeredPromptSuggestion ?? placeholder}
                 placeholderHint={offeredPromptSuggestion === null ? undefined : suggestionHint}
+                onPlaceholderAction={
+                  canSendSuggestion
+                    ? (suggestion) => {
+                        if (suggestion === offeredPromptSuggestion)
+                          void send(undefined, suggestion);
+                      }
+                    : undefined
+                }
                 textColor={theme.foreground}
                 placeholderColor={theme.secondary}
                 fontSize={FONT_SIZE}

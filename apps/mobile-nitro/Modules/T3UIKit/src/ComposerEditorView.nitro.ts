@@ -90,6 +90,7 @@ export declare class ComposerEditorView extends View {
   setOnFocusChange(listener: ((focused: boolean) => void) | undefined): void;
   /** Hardware keyboard submit; `alternate` for the other follow-up mode's shortcut. */
   setOnSubmit(listener: ((alternate: boolean) => void) | undefined): void;
+  setOnPlaceholderAction(listener: ((placeholder: string) => void) | undefined): void;
   /**
    * Temporary image URLs, whether more are loading and whether this batch lost any images. On iOS
    * a document copied in another app arrives here too, staged as `<uuid>-<name>`.
