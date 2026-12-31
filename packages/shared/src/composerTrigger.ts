@@ -1,3 +1,4 @@
+import { collectAssistantCitations } from "./assistantCitations.ts";
 import { parseMarkdownFileLink } from "./markdownLinks.ts";
 
 export type ComposerTriggerKind = "path" | "pull-request" | "slash-command" | "skill";
@@ -178,8 +179,16 @@ export function isClearComposerCommand(text: string): boolean {
   return /^\/clear\s*$/i.test(text.trim());
 }
 
-/** `/side [prompt]`, or its alias `/btw [prompt]`, as the whole message. */
+/** A leading /side or /btw, optionally followed by a prompt. */
 export function parseSideChatCommand(text: string): { prompt: string } | null {
-  const match = /^\/(?:side|btw)(?:\s+([\s\S]*))?$/i.exec(text.trim());
-  return match ? { prompt: match[1]?.trim() ?? "" } : null;
+  const draft = text.trimStart();
+  const command = /^\/(?:side|btw)/i.exec(draft);
+  if (!command) return null;
+
+  const rest = draft.slice(command[0].length);
+  if (rest === "" || /^\s/.test(rest)) return { prompt: rest.trim() };
+  // Typing before a citation chip can leave its serialized link adjacent to the command.
+  return rest.startsWith("[") && collectAssistantCitations(rest)[0]?.start === 0
+    ? { prompt: rest.trimEnd() }
+    : null;
 }
