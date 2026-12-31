@@ -337,6 +337,8 @@ private constructor(
     onFocusChange = listener
   }
 
+  override fun setOnPlaceholderAction(listener: Callback<(placeholder: String) -> Unit>?) = Unit
+
   override fun setOnSubmit(listener: Callback<(alternate: Boolean) -> Unit>?) {
     onSubmit = listener
   }

@@ -86,6 +86,10 @@ final class HybridComposerEditorView: HybridComposerEditorViewSpec {
     view.onSubmit = listener
   }
 
+  func setOnPlaceholderAction(listener: (any Callback<(String), Void>)?) throws {
+    view.onPlaceholderAction = listener
+  }
+
   func setOnPasteImages(listener: (any Callback<([String], Bool, Bool), Void>)?) throws {
     view.onPasteImages = listener
   }
@@ -643,6 +647,7 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
   // mid-edit; that swap can leave typed text laid out but never drawn.
   let textView = ComposerTextView(usingTextLayoutManager: false)
   private let placeholderLabel = UILabel()
+  private let placeholderButton = UIButton(type: .system)
   private var placeholder = ""
   private var placeholderHint = ""
   private var placeholderColor: UIColor = .placeholderText
@@ -658,6 +663,10 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
   private var needsSelectionReveal = false
   /// Chips that arrived during an IME composition; applied once it commits.
   private var deferredChips: (text: String, chips: [ComposerChip])?
+
+  var onPlaceholderAction: (any Callback<(String), Void>)? {
+    didSet { setNeedsLayout() }
+  }
 
   var onChange: (any Callback<(ComposerEditorState), Void>)?
   var onSelectionChange: (any Callback<(ComposerEditorState), Void>)?
@@ -711,6 +720,9 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
     placeholderLabel.textColor = .placeholderText
     placeholderLabel.isUserInteractionEnabled = false
     addSubview(placeholderLabel)
+    placeholderButton.isHidden = true
+    placeholderButton.addTarget(self, action: #selector(pressPlaceholderButton), for: .primaryActionTriggered)
+    addSubview(placeholderButton)
     applyTypography()
   }
 
@@ -1238,6 +1250,7 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
     placeholderLabel.frame = CGRect(
       x: inset.left, y: inset.top, width: max(0, bounds.width - inset.left - inset.right),
       height: placeholderHint.isEmpty ? lineHeight : max(lineHeight, fittedPlaceholderSize().height))
+    layoutPlaceholderButton()
     emitContentSizeIfNeeded()
   }
 
@@ -1246,8 +1259,59 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
     setNeedsLayout()
   }
 
+  private func layoutPlaceholderButton() {
+    placeholderButton.isHidden = true
+    if !placeholderHint.isEmpty {
+      textView.accessibilityLabel = placeholder + ", " + placeholderHint
+    }
+    guard onPlaceholderAction != nil, value.isEmpty, !placeholderHint.isEmpty,
+      let text = placeholderLabel.attributedText, text.length > 0,
+      placeholderLabel.bounds.width > 0
+    else { return }
+
+    // The outlined hint is the last attachment. Only its line should intercept taps.
+    let storage = NSTextStorage(attributedString: text)
+    let layout = NSLayoutManager()
+    let container = NSTextContainer(size: placeholderLabel.bounds.size)
+    container.lineFragmentPadding = 0
+    container.maximumNumberOfLines = placeholderLabel.numberOfLines
+    container.lineBreakMode = placeholderLabel.lineBreakMode
+    storage.addLayoutManager(layout)
+    layout.addTextContainer(container)
+    let glyphs = layout.glyphRange(
+      forCharacterRange: NSRange(location: text.length - 1, length: 1), actualCharacterRange: nil)
+    guard NSIntersectionRange(layout.glyphRange(for: container), glyphs).length > 0,
+      !NSLocationInRange(
+        glyphs.location, layout.truncatedGlyphRange(inLineFragmentForGlyphAt: glyphs.location))
+    else { return }
+
+    let rect = layout.boundingRect(forGlyphRange: glyphs, in: container)
+    let frame = rect.offsetBy(dx: placeholderLabel.frame.minX, dy: placeholderLabel.frame.minY)
+    let line = layout.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
+    var available = bounds
+    if line.minY > 0 {
+      // A larger target may use the bottom inset, but must not cover a previous line.
+      let top = placeholderLabel.frame.minY + line.minY
+      available = CGRect(x: bounds.minX, y: top, width: bounds.width, height: bounds.maxY - top)
+    }
+    let target = frame.insetBy(dx: -4, dy: -max(0, (44 - frame.height) / 2)).intersection(available)
+    guard !target.isEmpty else { return }
+    placeholderButton.frame = target
+    placeholderButton.accessibilityLabel = placeholderHint
+    textView.accessibilityLabel = placeholder
+    placeholderButton.isHidden = false
+  }
+
+  @objc private func pressPlaceholderButton() {
+    guard onPlaceholderAction != nil, value.isEmpty, textView.isEditable else { return }
+    onPlaceholderAction?.callAndForget(placeholder)
+  }
+
   private func updatePlaceholderVisibility() {
-    placeholderLabel.isHidden = !value.isEmpty
+    let hidden = !value.isEmpty
+    if hidden { placeholderButton.isHidden = true }
+    if placeholderLabel.isHidden != hidden { setNeedsLayout() }
+    placeholderLabel.isHidden = hidden
   }
 
   private func emitContentSizeIfNeeded() {
