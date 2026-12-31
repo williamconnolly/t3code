@@ -121,6 +121,10 @@ public class T3ComposerEditorModule: Module {
       Prop("placeholder") { (view: T3ComposerEditorView, placeholder: String) in
         view.setPlaceholder(placeholder)
       }
+      Prop("placeholderActionEnabled") { (view: T3ComposerEditorView, enabled: Bool) in
+        view.setPlaceholderActionEnabled(enabled)
+      }
+
       Prop("placeholderHint") { (view: T3ComposerEditorView, placeholderHint: String) in
         view.setPlaceholderHint(placeholderHint)
       }
@@ -176,6 +180,7 @@ public class T3ComposerEditorModule: Module {
         "onComposerFocus",
         "onComposerBlur",
         "onComposerSubmit",
+        "onComposerPlaceholderAction",
         "onComposerPasteImages",
         "onComposerPasteImagesPending",
         "onComposerContextPress",

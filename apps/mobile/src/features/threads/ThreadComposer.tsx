@@ -661,7 +661,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const offeredPromptSuggestion =
     draftMessage.length === 0 ? (props.promptSuggestion?.text ?? null) : null;
   const editorPlaceholder = offeredPromptSuggestion ?? props.placeholder;
-  const editorPlaceholderHint = offeredPromptSuggestion === null ? undefined : gt`Space to use`;
   const { usesLargeControls, paddingVertical: surfacePaddingVertical } = useComposerChrome();
   const showsCommandMenu =
     !isEditorLocked &&
@@ -735,6 +734,18 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     sendBlockedReason === null &&
     !modelUnavailable;
   const canSend = canSendAfterDictation && hasContent && !isSubmissionLocked;
+  const canSendSuggestion =
+    Platform.OS === "ios" &&
+    offeredPromptSuggestion !== null &&
+    canSendAfterDictation &&
+    !isSubmissionLocked &&
+    pendingNativeImageCount === 0;
+  const editorPlaceholderHint =
+    offeredPromptSuggestion === null
+      ? undefined
+      : Platform.OS === "ios"
+        ? gt`Send`
+        : gt`Space to use`;
   const canTapSend = isRecordingDictation
     ? canSendAfterDictation && pendingNativeImageCount === 0 && !voiceInput.sendPending
     : canSend;
@@ -783,10 +794,14 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     settingsSheetPresentation.onEditorFocusChange(false);
     onEditorFocusChange?.(false);
   };
-  const handleSend = async (followUp?: ActiveTurnComposerAction) => {
+  const handleSend = async (followUp?: ActiveTurnComposerAction, suggestion?: string) => {
     if (isSubmissionLocked || sendBlockedReason !== null) return;
-    // Native can accept a paste before the render that disables Send.
-    if (nativePasteSubmit.deferSend(followUp)) return;
+    // A suggestion tap must never schedule a send of a different draft after a paste.
+    const pasteBlocksSend = () =>
+      suggestion === undefined
+        ? nativePasteSubmit.deferSend(followUp)
+        : nativePasteSubmit.isPending();
+    if (pasteBlocksSend()) return;
     if (usageLimitsOffered && isUsageLimitsCommand(draftMessage) && draftAttachments.length === 0) {
       if (openUsageLimits()) onChangeDraftMessage("");
       return;
@@ -799,11 +814,18 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     if (
       !flushed ||
       !ownsActiveDraft() ||
-      nativePasteSubmit.deferSend(followUp) ||
+      pasteBlocksSend() ||
       appAtomRegistry.get(composerContextImportsAtom)[composerDraftKey]
     ) {
       inFlightThreadIdsRef.current.delete(threadKey);
       return;
+    }
+    if (suggestion !== undefined) {
+      if (!stillOnSourcePage() || getComposerDraftSnapshot(composerDraftKey).text !== "") {
+        inFlightThreadIdsRef.current.delete(threadKey);
+        return;
+      }
+      onChangeDraftMessage(suggestion);
     }
     const draftAtSend = getComposerDraftSnapshot(composerDraftKey);
     if (
@@ -1315,6 +1337,15 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   }}
                   placeholder={editorPlaceholder}
                   placeholderHint={editorPlaceholderHint}
+                  onPlaceholderAction={
+                    canSendSuggestion
+                      ? (suggestion) => {
+                          if (suggestion === offeredPromptSuggestion) {
+                            void handleSend(undefined, suggestion);
+                          }
+                        }
+                      : undefined
+                  }
                   onFocus={handleFocus}
                   onBlur={handleBlur}
                   onSubmit={(alternate) =>
