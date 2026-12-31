@@ -1526,6 +1526,14 @@ export function VoiceSettingsPanel() {
         />
       </SettingsSection>
 
+      <SettingsSection id="voice-live" title={gt("GPT-Live")}>
+        <SettingsRow
+          title={gt("Start voice mode")}
+          description={gt(
+            "Use the waveform beside the microphone in an existing thread. Audio and agent replies go to OpenAI. API charges apply. Press Escape to stop.",
+          )}
+        />
+      </SettingsSection>
       <SettingsSection id="voice-transcription" title={gt("Transcription")}>
         <SettingsRow
           {...setting("voice-transcription-destination")}
