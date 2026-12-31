@@ -283,6 +283,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
           : input.commands[candidate] !== undefined ||
             COMPOSER_SHORTCUT_COMMANDS.has(candidate) ||
             input.fallback(candidate) !== undefined,
+      context: { sideChatFocus: inSideChatPane },
       readContext: getShortcutContext,
     });
     if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;

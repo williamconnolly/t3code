@@ -383,7 +383,10 @@ function ChatWithSideChatPane(props: { ran: string[] }) {
     enabled: true,
     keybindings: [
       ctrlAlt("b", "rightPanel.toggle"),
-      ctrlAlt("k", "rightPanel.close"),
+      ...compileResolvedKeybindingsConfig([
+        { key: "ctrl+alt+k", command: "thread.settle" },
+        { key: "ctrl+alt+k", command: "rightPanel.close", when: "sideChatFocus" },
+      ]),
       ctrlAlt("e", "rightPanel.toggleMaximized"),
       ctrl("j", "terminal.toggle"),
       ctrl("x", "thread.stop", true),
@@ -404,6 +407,7 @@ function ChatWithSideChatPane(props: { ran: string[] }) {
     commands: {
       "rightPanel.toggle": () => void props.ran.push("toggle"),
       "rightPanel.close": () => void props.ran.push("close"),
+      "thread.settle": () => void props.ran.push("settle"),
       "rightPanel.toggleMaximized": () => void props.ran.push("maximize"),
       "terminal.toggle": () => void props.ran.push("terminal"),
       "thread.stop": () => void props.ran.push("stop"),
@@ -422,7 +426,13 @@ function ChatWithSideChatPane(props: { ran: string[] }) {
 
 it("runs right panel commands from inside a side chat pane, but not thread commands", async () => {
   const ran: string[] = [];
-  await using screen = await render(<ChatWithSideChatPane ran={ran} />, options);
+  await using screen = await render(
+    <>
+      <textarea aria-label="Main chat" />
+      <ChatWithSideChatPane ran={ran} />
+    </>,
+    options,
+  );
 
   await userEvent.click(screen.getByLabelText("Message Side chat"));
   await userEvent.keyboard("{Control>}{Alt>}BK{/Alt}{/Control}");
@@ -431,7 +441,9 @@ it("runs right panel commands from inside a side chat pane, but not thread comma
   await userEvent.keyboard("{Control>}{Alt>}B{/Alt}{/Control}");
   await userEvent.keyboard("q");
 
-  expect(ran).toEqual(["toggle", "close", "toggle"]);
+  await userEvent.click(screen.getByLabelText("Main chat"));
+  await userEvent.keyboard("{Control>}{Alt>}K{/Alt}{/Control}");
+  expect(ran).toEqual(["toggle", "close", "toggle", "settle"]);
 });
 
 it("runs thread.copyReference for the side chat when focus is inside the side chat pane", async () => {
