@@ -89,6 +89,10 @@ interface NativeComposerEditorProps extends ViewProps {
   readonly themeJson: string;
   readonly placeholder: string;
   readonly placeholderHint: string;
+  readonly placeholderActionEnabled: boolean;
+  readonly onComposerPlaceholderAction?: (
+    event: NativeSyntheticEvent<{ placeholder: string }>,
+  ) => void;
   readonly fontFamily: string;
   readonly fontSize: number;
   readonly lineHeight: number;
@@ -373,6 +377,10 @@ export function ComposerEditor({
       themeJson={themeJson}
       placeholder={props.placeholder ?? ""}
       placeholderHint={props.placeholderHint ?? ""}
+      placeholderActionEnabled={props.onPlaceholderAction !== undefined}
+      onComposerPlaceholderAction={(event) =>
+        props.onPlaceholderAction?.(event.nativeEvent.placeholder)
+      }
       fontFamily={
         typeof resolvedTextStyle.fontFamily === "string" ? resolvedTextStyle.fontFamily : fontFamily
       }
