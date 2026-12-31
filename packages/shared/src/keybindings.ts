@@ -62,6 +62,12 @@ type WhenToken =
   | { type: "rparen" };
 
 export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
+  // Working shortcuts are inherited ahead of the defaults saved in keybindings.json.
+  ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
+    key: `ctrl+${index + 1}`,
+    command,
+    when: "!terminalFocus && !modelPickerOpen && isMac",
+  })),
   { key: "mod+b", command: "sidebar.toggle" },
   { key: "f6", command: "workspace.focusNext" },
   { key: "shift+f6", command: "workspace.focusPrevious" },
@@ -201,11 +207,6 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
     key: `mod+${index + 1}`,
     command,
     when: "!modelPickerOpen && isDesktop",
-  })),
-  ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
-    key: `ctrl+${index + 1}`,
-    command,
-    when: "!terminalFocus && !modelPickerOpen && isMac",
   })),
   ...MODEL_PICKER_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
     key: `mod+${index + 1}`,
