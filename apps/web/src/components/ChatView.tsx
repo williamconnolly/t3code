@@ -322,6 +322,7 @@ import {
   type ComposerImageAttachment,
   type DraftThreadEnvMode,
   composerTargetKey,
+  composerDraftHasUserContent,
   useComposerDraftStore,
   DraftId,
 } from "../composerDraftStore";
@@ -4868,7 +4869,30 @@ export default function ChatView(props: ChatViewProps) {
                 </div>
                 {showDashboard ? (
                   <Suspense fallback={null}>
-                    <HomeDashboard />
+                    <HomeDashboard
+                      key={activeProject?.id ?? "scratch"}
+                      repository={activeProjectRepository}
+                      project={activeProject?.title ?? ""}
+                      scratch={activeProjectIsScratch || !activeProject}
+                      onStart={(prompt) => {
+                        const composer = composerRef.current;
+                        if (!composer) return;
+                        const context = composer.getSendContext();
+                        if (
+                          context.prompt.trim() ||
+                          composerDraftHasUserContent(
+                            useComposerDraftStore.getState().getComposerDraft(composerDraftTarget),
+                          )
+                        ) {
+                          scheduleComposerFocusStable();
+                          return;
+                        }
+                        void onSend(undefined, "auto", "foreground", undefined, {
+                          prompt,
+                          sendContext: { ...context, prompt },
+                        });
+                      }}
+                    />
                   </Suspense>
                 ) : null}
               </div>

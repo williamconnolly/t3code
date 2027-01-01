@@ -1146,6 +1146,11 @@ export type DesktopThreadNotificationEvent =
     };
 
 export const HomeTaskSchema = Schema.Struct({
+  projects: Schema.optional(Schema.Array(Schema.String)),
+  thread: Schema.optional(Schema.String),
+  activity: Schema.optional(
+    Schema.Literals(["failed", "running", "needs-input", "manual", "linked", "ready"]),
+  ),
   id: Schema.String,
   title: Schema.String,
   due: Schema.NullOr(Schema.String),
@@ -1154,6 +1159,7 @@ export const HomeTaskSchema = Schema.Struct({
     Schema.Struct({
       url: Schema.String,
       revision: Schema.String,
+      snapshot: Schema.optional(Schema.Struct({ pending: Schema.Number, private: Schema.Number })),
       thread: Schema.NullOr(Schema.String),
       state: Schema.Literals(["running", "failed", "needs-input", "queued", "linked"]),
     }),

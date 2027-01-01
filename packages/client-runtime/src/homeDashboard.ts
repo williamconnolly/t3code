@@ -61,3 +61,55 @@ export function reviewReport(
   }
   return null;
 }
+
+export function workProject(repository: string | null | undefined, name: string) {
+  return repository
+    ? /^sema4ai\//i.test(repository)
+    : /^(blockparty|sema4ai-backend|sema4ai-gateway|moonraker|s4apex)$/i.test(name);
+}
+
+export function homeQueue(tasks: readonly HomeTask[], work: boolean, name: string) {
+  const { reviews, todos } = orderHomeTasks(tasks);
+  const recent = todos
+    .filter((t) => (t.projects?.[0] === "Work") === work)
+    .sort((a, b) => b.created - a.created);
+  const project = recent.filter((t) =>
+    t.projects?.slice(1).some((p) => p.toLowerCase() === name.toLowerCase()),
+  );
+  const section = (title: string) => recent.filter((t) => t.projects?.[0] === title);
+  const forgotten = project.filter((t) => !t.due && !t.thread && !t.activity).reverse();
+  return {
+    reviews: reviews.filter((t) => /^https:\/\/github\.com\/sema4ai\//i.test(t.review!.url)),
+    recent,
+    project,
+    forgotten,
+    section,
+  };
+}
+
+export function homeStacks<T extends PullRequestListEntry>(entries: readonly T[]) {
+  const groups = new Map<string, T[]>();
+  for (const pr of entries) {
+    if (pr.host.toLowerCase() !== "github.com" || !/^sema4ai\//i.test(pr.repository)) continue;
+    const key = pr.stack
+      ? pr.repository.toLowerCase() + "#stack-" + pr.stack.number
+      : pr.url.toLowerCase();
+    const group = groups.get(key) ?? [];
+    if (!group.some((p) => p.number === pr.number)) group.push(pr);
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map((group) => group.sort((a, b) => (a.stack?.position ?? 0) - (b.stack?.position ?? 0)))
+    .sort(
+      (a, b) =>
+        Math.min(...a.map(pullRequestPriority)) - Math.min(...b.map(pullRequestPriority)) ||
+        b[0]!.updatedAt.localeCompare(a[0]!.updatedAt),
+    );
+}
+
+export function privateFindings(report: string) {
+  return report.split("\n").flatMap((line) => {
+    const match = /^PRIVATE (#\d+) (.+)$/.exec(line);
+    return match ? [match[1] + " " + match[2]] : [];
+  });
+}

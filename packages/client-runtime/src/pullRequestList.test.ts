@@ -1,5 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
-import { orderHomeTasks, pullRequestPriority, reviewReport } from "./homeDashboard.ts";
+import {
+  homeQueue,
+  homeStacks,
+  workProject,
+  privateFindings,
+  orderHomeTasks,
+  pullRequestPriority,
+  reviewReport,
+} from "./homeDashboard.ts";
 import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { PullRequestListEntry } from "@t3tools/contracts/pullRequest";
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
@@ -89,6 +97,44 @@ describe("filterPullRequestList", () => {
 });
 
 describe("desktop home", () => {
+  it("scopes native stacks to the work repository and preserves layer order across machines", () => {
+    const layer = (position: number, repository: string) => ({
+      ...entries[0]!,
+      number: position,
+      repository,
+      stack: { position, size: 2, number: 7, base: "main" },
+    });
+    const top = layer(2, "Sema4AI/blockparty");
+    const base = layer(1, "Sema4AI/blockparty");
+    const other = layer(1, "Sema4AI/other");
+    expect(homeStacks([top, other, base, top, layer(1, "personal/blockparty")])).toEqual([
+      [base, top],
+      [other],
+    ]);
+    expect(workProject("personal/blockparty", "blockparty")).toBe(false);
+    expect(workProject("sema4ai/another", "another")).toBe(true);
+    expect(privateFindings("Summary\nPRIVATE #32 a.ts:3 bug\n#33")).toEqual(["#32 a.ts:3 bug"]);
+  });
+  it("keeps nested project tasks in creation order and excludes cross-dashboard items", () => {
+    const task = {
+      id: "1",
+      title: "Example",
+      created: 1,
+      due: null,
+      review: null,
+      projects: ["Personal", "dotfiles"],
+    };
+    const nested = {
+      ...task,
+      id: "2",
+      created: 2,
+      projects: ["Personal", "dotfiles", "Pi Roam Live"],
+    };
+    const work = { ...task, id: "3", projects: ["Work", "dotfiles"] };
+    const all = [task, work, nested];
+    expect(homeQueue(all, false, "dotfiles").project).toEqual([nested, task]);
+    expect(homeQueue(all, true, "dotfiles").project).toEqual([work]);
+  });
   it("prioritizes blocked work, then green approvals, leaving drafts last", () => {
     const pr = entries[0]!;
     const green = { ...pr, reviewDecision: "approved", checksState: "passing" } as const;

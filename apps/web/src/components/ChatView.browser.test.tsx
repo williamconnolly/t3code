@@ -167,6 +167,86 @@ vi.mock(import("~/lib/imageCompression"), async (original) => {
   };
 });
 
+it("shows a project Todo on a personal draft, switches queues and starts the selected task", async () => {
+  using _environment = installFakeEnvironment([]);
+
+  using _schedules = answerRpc(WS_METHODS.scheduledTasksSubscribe, () =>
+    Stream.concat(
+      Stream.make({
+        timeZone: "America/New_York",
+        tasks: [
+          {
+            id: "daily",
+            title: "Check backups",
+            enabled: true,
+            projectId: PROJECT_ID,
+            schedule: { type: "interval", everyMs: 1200000 },
+            nextRunAt: "2027-01-01T14:00:00.000Z",
+          },
+          {
+            id: "paused",
+            title: "Archive reports",
+            enabled: false,
+            projectId: PROJECT_ID,
+            schedule: { type: "webhook" },
+            nextRunAt: null,
+          },
+        ],
+      }),
+      Stream.never,
+    ),
+  );
+  using launch = holdRpc<OrchestrationV2ThreadLaunchInput>(
+    ORCHESTRATION_V2_WS_METHODS.launchThread,
+    Effect.fail(new LaunchRefused()),
+  );
+  using _layoutCommands = answerRpc(WS_METHODS.workspaceLayoutCommands, () =>
+    Effect.succeed({ commands: [] }),
+  );
+  await using app = await openApp("/");
+  using _bridge = stubGlobal("desktopBridge", {
+    onMenuAction: () => () => {},
+    getClientPlatform: () => "darwin",
+    getLocalEnvironmentEnabled: () => true,
+    getLocalEnvironmentBootstraps: () => [],
+    getWindowZoomFactor: () => 1,
+    getHomeTasks: async () => [
+      {
+        id: "old",
+        title: "Check backup recovery",
+        projects: ["Personal", "render"],
+        created: 1700000000000,
+        due: null,
+        review: null,
+      },
+      {
+        id: "idea",
+        title: "Compare dictation tools",
+        projects: ["Ideas"],
+        created: 1700001000000,
+        due: null,
+        review: null,
+      },
+    ],
+  });
+  const draftId = DraftId.make("draft-dashboard");
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+      threadId: ThreadId.make("thread-dashboard"),
+    });
+  await act(() => app.router.navigate({ to: "/draft/$draftId", params: { draftId } }));
+  await expect.element(page.getByText("Worth revisiting", { exact: false })).toBeVisible();
+  await expect.element(page.getByText("Check backups", { exact: true })).toBeVisible();
+  await expect.element(page.getByText(/On webhook.*Paused/)).toBeVisible();
+  await page.getByRole("button", { name: "Work", exact: true }).click();
+  await expect.element(page.getByText("Needs my attention", { exact: false })).toBeVisible();
+  await expect.element(page.getByText("Check backups", { exact: true })).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Personal", exact: true }).click();
+  await page.getByRole("button", { name: "Start thread", exact: true }).click();
+  await vi.waitFor(() => expect(JSON.stringify(launch.calls)).toContain("Check backup recovery"));
+});
+
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);
   using fetchSpy = vi.spyOn(globalThis, "fetch");
