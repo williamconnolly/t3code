@@ -30,7 +30,7 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg } from "gt-i18n";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
-import { Text, View, type ViewRef } from "nitro-ui-renderer";
+import { View, type ViewRef } from "nitro-ui-renderer";
 import { type ReactNode, useRef, useState } from "react";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
@@ -47,7 +47,8 @@ import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { type PageBlock, ReorderPage } from "../../ui/ReorderPage.tsx";
 import { Switch } from "../../ui/Switch.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { rem, useTextRoles } from "../../ui/typography.ts";
+import { Text } from "../../ui/Text.tsx";
+import { rem, TEXT_ROLES } from "../../ui/typography.ts";
 import { dismissKeyboard, showAlert } from "../../ui/uikit.ts";
 import { Note, SETTINGS_SECTION_GAP, SettingsPage } from "./controls.tsx";
 import {
@@ -436,10 +437,9 @@ function AboutBlock() {
 
 function SectionTitle(props: { readonly children: string }) {
   const theme = useTheme();
-  const size = useTextRoles();
   return (
     <Text
-      fontSize={size("footnote")}
+      fontSize={TEXT_ROLES.footnote}
       fontWeight="medium"
       color={theme.muted}
       layout={{ paddingLeft: rem(0.5) }}
@@ -451,10 +451,9 @@ function SectionTitle(props: { readonly children: string }) {
 
 function SectionFooter(props: { readonly children: string }) {
   const theme = useTheme();
-  const size = useTextRoles();
   return (
     <Text
-      fontSize={size("footnote")}
+      fontSize={TEXT_ROLES.footnote}
       color={theme.muted}
       numberOfLines={0}
       layout={{ paddingTop: rem(0.5), paddingLeft: rem(1), paddingRight: rem(1) }}

@@ -1,5 +1,6 @@
 import { msg } from "gt-i18n";
-import { ScrollView, ScrollViewContent, Text, useRootContext, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, useRootContext, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { WelcomeIntro } from "./WelcomeIntro.tsx";
 import { useMessages } from "../../i18n/messages.ts";

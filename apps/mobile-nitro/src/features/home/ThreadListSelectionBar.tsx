@@ -6,7 +6,8 @@ import type { BulkThreadActionsPlan } from "@t3tools/client-runtime/state/thread
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { msg, part, plural } from "gt-i18n";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { Application, Text, View } from "nitro-ui-renderer";
+import { Application, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { Icon } from "../../ui/Icon.tsx";

@@ -1,3 +1,4 @@
+import { useTextScale } from "./Text.tsx";
 import { SecureTextFieldView } from "app-t3uikit";
 import { msg } from "gt-i18n";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
@@ -58,6 +59,7 @@ export function SecureTextField(props: {
   readonly onSubmit?: (text: string) => void;
   readonly onMount?: (view: SecureTextFieldView | null) => void;
 }) {
+  const scale = useTextScale();
   const theme = useTheme();
   const m = useMessages();
   const [revealed, setRevealed] = useState(false);
@@ -84,7 +86,7 @@ export function SecureTextField(props: {
         placeholder={props.placeholder}
         textColor={theme.foreground}
         placeholderColor={theme.tertiary}
-        fontSize={17}
+        fontSize={scale(17)}
         revealed={revealed}
         editable={props.editable ?? true}
         layout={{ flex: 1, height: FIELD_HEIGHT }}

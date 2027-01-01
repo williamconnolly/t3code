@@ -54,7 +54,8 @@ import {
 } from "react";
 import { Platform } from "nitro-ui-core";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
-import { Image, Text, View } from "nitro-ui-renderer";
+import { Image, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import type { View as NativeView } from "nitro-ui-renderer/hybrids";
 
 import { m, type MessageResolver, useMessages } from "../../i18n/messages.ts";

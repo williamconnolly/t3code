@@ -1,6 +1,7 @@
 import type { parseDelimitedPreview } from "@t3tools/shared/delimitedPreview";
 import { msg } from "gt-i18n";
-import { ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { useListBottomPadding } from "../../ui/bottomInsets.ts";

@@ -3,7 +3,8 @@ import { msg, type Msg } from "gt-i18n";
 import type { ScopedSwitch } from "@t3tools/client-runtime/scoped-switch";
 import { plainTypedText } from "@t3tools/client-runtime/typed-text";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { type RefreshControl, Text, TextInput, View } from "nitro-ui-renderer";
+import { type RefreshControl, View } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { useSlow } from "../../lib/useSlow.ts";
@@ -14,7 +15,7 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { SecureTextField } from "../../ui/SecureTextField.tsx";
 import { Switch } from "../../ui/Switch.tsx";
-import { rem, useTextRoles } from "../../ui/typography.ts";
+import { rem } from "../../ui/typography.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
 
@@ -446,7 +447,6 @@ export function FieldRow(props: {
     if (autoFocus) focus.current?.();
   }, [autoFocus]);
   const { label } = props;
-  const body = useTextRoles()("body");
   const side = props.grouped === true ? rem(1) : 18;
   const multiline = props.multiline === true;
   const disabled = props.disabled === true;
@@ -472,7 +472,7 @@ export function FieldRow(props: {
         placeholder={placeholder}
         multiline={multiline}
         verbatim={props.verbatim}
-        {...(props.grouped === true ? { fontSize: body } : {})}
+        {...(props.grouped === true ? { fontSize: 16 } : {})}
         onTextChanged={(change) => props.onChange(change.text)}
         {...(disabled || props.verbatim === true
           ? {
@@ -534,7 +534,7 @@ export function FieldRow(props: {
         }}
       >
         <Text
-          fontSize={props.grouped === true ? body : 17}
+          fontSize={props.grouped === true ? 16 : 17}
           color={theme.foreground}
           numberOfLines={0}
         >

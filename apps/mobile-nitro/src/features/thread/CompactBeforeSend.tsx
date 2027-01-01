@@ -5,7 +5,7 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import { formatTokens } from "@t3tools/shared/usageFormat";
 import * as Atom from "effect/reactivity/Atom";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { keepFullHistoryAtom, setKeepFullHistory } from "../../state/composerDrafts.ts";
 import { appAtomRegistry } from "../../state/registry.ts";

@@ -3,7 +3,8 @@ import type { VideoPlayerView as NativeVideoPlayerView } from "app-t3uikit";
 import { msg } from "gt-i18n";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useRoute } from "nitro-ui-navigation";
-import { Image, Text, View } from "nitro-ui-renderer";
+import { Image, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import { ImageLoader } from "nitro-ui-renderer/hybrids";
 
 import { useMessages } from "../../i18n/messages.ts";

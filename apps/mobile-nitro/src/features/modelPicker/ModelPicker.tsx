@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import {
   withRememberedModelOptions,
   withStoredModelOptions,
@@ -49,16 +49,17 @@ import {
   List,
   type ListRenderers,
   renderRoot,
-  Text,
   useRootContext,
   View,
   ViewController,
 } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { useViewControllerSize } from "../../navigation/createSheetStackNavigator.tsx";
 import type { Preferences } from "../../state/preferences.logic.ts";
 import { preferencesAtom, readPreferences } from "../../state/preferences.ts";
+import { AppProviders } from "../../AppProviders.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import {
   defaultNewThreadModel,
@@ -1276,9 +1277,9 @@ function presentModelSheet(target: PickerTarget): void {
   if (sheet === undefined) {
     sheet = new ViewController();
     renderRoot(
-      <RegistryContext.Provider value={appAtomRegistry}>
+      <AppProviders>
         <ModelPickerContent />
-      </RegistryContext.Provider>,
+      </AppProviders>,
       sheet,
     );
   }

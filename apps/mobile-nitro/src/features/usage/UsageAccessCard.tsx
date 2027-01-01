@@ -10,7 +10,8 @@ import {
   usageAccessReadsLabel,
 } from "@t3tools/client-runtime/state/usage-access";
 import { msg } from "gt-i18n";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import { useState } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";

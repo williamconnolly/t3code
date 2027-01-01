@@ -29,7 +29,8 @@ import * as Order from "effect/Order";
 import { Fragment, useEffect, useState } from "react";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { connectionAtomRuntime } from "../../connection/runtime.ts";
 import { m as mNow, type MessageResolver, useMessages } from "../../i18n/messages.ts";
@@ -42,7 +43,7 @@ import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { type SwipeActionSpec, SwipeActions } from "../../ui/SwipeActions.tsx";
 import { filterGroup, filterMenu, NavigationBar } from "../../ui/NavigationBar.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { rem, useTextRoles } from "../../ui/typography.ts";
+import { rem } from "../../ui/typography.ts";
 import { chooseOption, confirmAlert, showAlert } from "../../ui/uikit.ts";
 import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import { useNowMinuteMs } from "../usage/UsageLimits.tsx";
@@ -282,7 +283,6 @@ function ArchivedThreadRow(props: {
 /** apps/mobile's Archive page: archived threads on every saved environment, with unarchive. */
 export function ArchiveScreen() {
   const theme = useTheme();
-  const size = useTextRoles();
   const m = useMessages();
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const [query, setQuery] = useState("");
@@ -398,7 +398,7 @@ export function ArchiveScreen() {
               <Fragment key={group.key}>
                 <Text
                   key="title"
-                  fontSize={size("footnote")}
+                  fontSize={14}
                   fontWeight="medium"
                   color={theme.muted}
                   layout={{

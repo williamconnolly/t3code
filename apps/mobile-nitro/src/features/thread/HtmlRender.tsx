@@ -21,7 +21,8 @@ import { themeColorWithAlpha } from "@t3tools/shared/mobileTheme";
 import { msg } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
-import { Text, useRootContext, View, type ViewRef } from "nitro-ui-renderer";
+import { useRootContext, View, type ViewRef } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { currentFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";

@@ -4,7 +4,7 @@ import {
   formatRelativeTimeSentence,
   type RelativeTimeSentence,
 } from "@t3tools/client-runtime/relative-time";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "./Text.tsx";
 import { type ComponentProps, useSyncExternalStore } from "react";
 
 import { useMessages } from "../i18n/messages.ts";

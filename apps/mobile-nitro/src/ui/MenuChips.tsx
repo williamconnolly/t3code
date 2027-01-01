@@ -11,7 +11,8 @@ import {
   useState,
 } from "react";
 import { Platform } from "nitro-ui-core";
-import { ListDataSource, List, type ListRenderers, Text, View } from "nitro-ui-renderer";
+import { ListDataSource, List, type ListRenderers, View } from "nitro-ui-renderer";
+import { Text } from "./Text.tsx";
 
 import { Icon } from "./Icon.tsx";
 import { MenuOverlay } from "./MenuButton.tsx";

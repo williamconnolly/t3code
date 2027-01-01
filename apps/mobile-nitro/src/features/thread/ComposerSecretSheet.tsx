@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import {
   configuredSecretSources,
   detectPastedSecret,
@@ -23,9 +23,11 @@ import { type SecureTextFieldView, T3UIKit } from "app-t3uikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useRef, useState } from "react";
-import { renderRoot, Text, TextInput, View, ViewController } from "nitro-ui-renderer";
+import { renderRoot, View, ViewController } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
+import { AppProviders } from "../../AppProviders.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -61,9 +63,9 @@ export function openComposerSecretSheet(input: Omit<SheetTarget, "session">): vo
   if (sheet === undefined) {
     sheet = new ViewController();
     renderRoot(
-      <RegistryContext.Provider value={appAtomRegistry}>
+      <AppProviders>
         <SheetHost />
-      </RegistryContext.Provider>,
+      </AppProviders>,
       sheet,
     );
   }

@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import {
   collectComposerModelMentions,
   composerModelMentionsToPlainText,
@@ -38,9 +38,11 @@ import { T3UIKit } from "app-t3uikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, plural, part } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
-import { renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
+import { renderRoot, View, ViewController } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
+import { AppProviders } from "../../AppProviders.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useEnvironmentScope, useScheduledTaskTitle } from "../../state/server.ts";
 import {
@@ -442,9 +444,9 @@ export function openQueueSheet(target: QueueTarget): void {
   if (sheet === undefined) {
     sheet = new ViewController();
     renderRoot(
-      <RegistryContext.Provider value={appAtomRegistry}>
+      <AppProviders>
         <QueueContent />
-      </RegistryContext.Provider>,
+      </AppProviders>,
       sheet,
     );
   }

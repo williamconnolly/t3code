@@ -1,4 +1,5 @@
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "./Text.tsx";
 
 import { msg } from "gt-i18n";
 

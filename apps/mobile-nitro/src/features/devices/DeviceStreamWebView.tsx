@@ -3,7 +3,8 @@ import { isMarked, type Marked } from "@t3tools/client-runtime/errors";
 import { msg } from "gt-i18n";
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { Platform } from "nitro-ui-core";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m, type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";

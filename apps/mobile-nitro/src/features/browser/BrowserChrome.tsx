@@ -4,7 +4,8 @@ import { msg } from "gt-i18n";
 import type { ReactNode } from "react";
 import { Platform } from "nitro-ui-core";
 import { LiquidGlassView } from "nitro-ui-glass";
-import { Text, TextInput, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { Icon } from "../../ui/Icon.tsx";

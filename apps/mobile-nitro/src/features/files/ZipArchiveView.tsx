@@ -26,7 +26,8 @@ import {
 } from "@t3tools/shared/filePreview";
 import { msg, part, plural } from "gt-i18n";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 
 import { m as mNow, useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { copyText } from "../../platform/native.ts";

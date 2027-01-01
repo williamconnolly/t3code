@@ -8,7 +8,8 @@ import { ProjectIconColor, type ProjectIconOverride } from "@t3tools/contracts/p
 import { PROJECT_ICON_COLORS } from "@t3tools/shared/mobileTheme";
 import { msg } from "gt-i18n";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { Image, Text, TextInput, View } from "nitro-ui-renderer";
+import { Image, View } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 import { useState } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";

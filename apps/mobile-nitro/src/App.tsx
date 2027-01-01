@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -60,11 +60,12 @@ import type { RootRoutes, TabRoutes, TabStackRoutes, UsageRoutes } from "./route
 import { beginNewChat, restoreUnsentNewChats } from "./state/newChat.ts";
 import { preferencesAtom, preferencesLoadedAtom } from "./state/preferences.ts";
 import { installIdleThreadPages } from "./state/threads.ts";
-import { appAtomRegistry } from "./state/registry.ts";
+import { AppProviders } from "./AppProviders.tsx";
 import { workspaceConnections } from "./state/threadList.ts";
 import { installMovedThreadDrafts } from "./state/threadRun.ts";
 import { onAppStateChange } from "./platform/deviceSignals.ts";
 import { flushComposerDrafts } from "./state/composerDrafts.ts";
+import { useTextScale } from "./ui/Text.tsx";
 import { useAppearanceTypography } from "./ui/fonts.ts";
 import { buildAndroidChromeConfigJson, useTheme } from "./ui/theme.ts";
 import { installComposeTab, setAlertButtonTitles, setAndroidNavigationStyle } from "./ui/uikit.ts";
@@ -200,7 +201,8 @@ export function App() {
   }, []);
 
   return (
-    <RegistryContext.Provider value={appAtomRegistry}>
+    <AppProviders>
+      <NavigationTextSync />
       <ConnectDeviceApprovalCoordinator />
       <WidgetSyncCoordinator />
       <NavigationContainer
@@ -220,8 +222,19 @@ export function App() {
       <WelcomeCoordinator />
       <GlobalVoiceInputControl />
       <HardwareKeyboardCommandProvider />
-    </RegistryContext.Provider>
+    </AppProviders>
   );
+}
+
+function NavigationTextSync() {
+  const scale = useTextScale();
+  useEffect(() => {
+    if (Platform.OS === "ios") {
+      // The native chrome bridge also styles UIKit titles and search fields outside the React tree.
+      setAndroidNavigationStyle(JSON.stringify({ titleSize: scale(18), searchSize: scale(17) }));
+    }
+  }, [scale]);
+  return null;
 }
 
 function NativeChromeSync() {

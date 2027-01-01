@@ -1,6 +1,7 @@
 import type { PullRequestActor } from "@t3tools/contracts/pullRequest";
 import { Children, Fragment, isValidElement, memo, type ReactNode } from "react";
-import { type ColorValue, Text, View } from "nitro-ui-renderer";
+import { type ColorValue, View, Text as NativeText } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
@@ -172,9 +173,13 @@ export function Avatar(props: { readonly actor: PullRequestActor | null; readonl
       }}
       style={{ background: theme.subtle, cornerRadius: props.size / 2 }}
     >
-      <Text fontSize={Math.round(props.size * 0.45)} fontWeight="semibold" color={theme.secondary}>
+      <NativeText
+        fontSize={Math.round(props.size * 0.45)}
+        fontWeight="semibold"
+        color={theme.secondary}
+      >
         {(props.actor?.login ?? "?").slice(0, 1).toUpperCase()}
-      </Text>
+      </NativeText>
     </View>
   );
 }

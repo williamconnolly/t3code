@@ -1,6 +1,7 @@
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "./Text.tsx";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { useMessages } from "../i18n/messages.ts";

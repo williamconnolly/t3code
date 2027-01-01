@@ -13,7 +13,8 @@ import type {
 } from "@t3tools/contracts/pullRequest";
 import { msg } from "gt-i18n";
 import { useState } from "react";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { Icon } from "../../ui/Icon.tsx";

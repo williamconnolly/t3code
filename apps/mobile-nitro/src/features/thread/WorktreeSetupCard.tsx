@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import {
   type HeldWorktreeSetup,
   resolveVisibleWorktreeSetup,
@@ -16,10 +16,12 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, type Msg } from "gt-i18n";
 import { useState } from "react";
-import { renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
+import { renderRoot, View, ViewController } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { useElapsedClock } from "../../lib/useSecondClock.ts";
+import { AppProviders } from "../../AppProviders.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { vcsEnvironment } from "../../state/vcs.ts";
 import { TABULAR_FONT } from "../../ui/fonts.ts";
@@ -173,9 +175,9 @@ export function openWorktreeSetupDetails(props: WorktreeSetupCardProps) {
   if (detailsSheet === undefined) {
     detailsSheet = new ViewController();
     renderRoot(
-      <RegistryContext.Provider value={appAtomRegistry}>
+      <AppProviders>
         <WorktreeSetupDetailsHost />
-      </RegistryContext.Provider>,
+      </AppProviders>,
       detailsSheet,
     );
   }

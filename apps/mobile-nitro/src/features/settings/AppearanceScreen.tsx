@@ -14,7 +14,8 @@ import { mixThemePreviewBase } from "@t3tools/shared/themePreview";
 import { msg, type Msg } from "gt-i18n";
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Platform } from "nitro-ui-core";
-import { Text, View } from "nitro-ui-renderer";
+import { View, Text as NativeText } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { type MessageResolver, useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import {
@@ -333,7 +334,7 @@ function ThemeCard(props: {
           />
         ) : null}
       </View>
-      <View layout={{ height: 24, justifyContent: "center" }}>
+      <View layout={{ minHeight: 24, justifyContent: "center" }}>
         <Text
           fontSize={18}
           fontWeight="medium"
@@ -499,15 +500,15 @@ function TextPreview(props: { readonly fontSize: number }) {
   const m = useMessages();
   return (
     <View layout={{ gap: 6, paddingLeft: 18, paddingRight: 18, paddingTop: 16, paddingBottom: 8 }}>
-      <Text
+      <NativeText
         fontSize={Math.max(12, Math.round(props.fontSize * 1.12))}
         fontWeight="bold"
         {...(typography.uiFonts.bold === undefined ? {} : { font: typography.uiFonts.bold })}
         color={theme.foreground}
       >
         {m(msg("Text preview"))}
-      </Text>
-      <Text
+      </NativeText>
+      <NativeText
         fontSize={props.fontSize}
         lineHeight={Math.max(18, Math.round(props.fontSize * 1.44))}
         {...(typography.uiFonts.regular === undefined ? {} : { font: typography.uiFonts.regular })}
@@ -515,7 +516,7 @@ function TextPreview(props: { readonly fontSize: number }) {
         numberOfLines={0}
       >
         {m(msg("Chat messages, headings, and prose scale with this size and typeface."))}
-      </Text>
+      </NativeText>
     </View>
   );
 }
@@ -526,7 +527,7 @@ function CodePreview(props: { readonly fontSize: number; readonly wordBreak: boo
   const sample = "const response = await client.threads.stream({ includeToolCalls: visibility });";
   return (
     <View layout={{ padding: 14, gap: 4 }} style={{ background: theme.codeBackground }}>
-      <Text
+      <NativeText
         fontSize={props.fontSize}
         lineHeight={Math.max(14, Math.round(props.fontSize * 1.5))}
         {...(typography.monoFont === undefined ? {} : { font: typography.monoFont })}
@@ -535,7 +536,7 @@ function CodePreview(props: { readonly fontSize: number; readonly wordBreak: boo
         ellipsizeMode="tail"
       >
         {sample}
-      </Text>
+      </NativeText>
     </View>
   );
 }
@@ -549,7 +550,7 @@ function TerminalPreview(props: { readonly fontSize: number }) {
       layout={{ padding: 14 }}
       style={{ background: theme.appearance === "dark" ? "#0d1117" : "#18181b" }}
     >
-      <Text
+      <NativeText
         fontSize={props.fontSize}
         lineHeight={Math.max(12, Math.round(props.fontSize * 1.45))}
         {...(typography.monoFont === undefined ? {} : { font: typography.monoFont })}
@@ -559,7 +560,7 @@ function TerminalPreview(props: { readonly fontSize: number }) {
         ellipsizeMode="tail"
       >
         {prompt}
-      </Text>
+      </NativeText>
     </View>
   );
 }

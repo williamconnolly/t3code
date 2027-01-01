@@ -4,10 +4,10 @@ import {
   GestureRecognizerState,
   LongPressGestureRecognizer,
   TapGestureRecognizer,
-  Text,
   View,
   type ViewProps,
 } from "nitro-ui-renderer";
+import { Text } from "./Text.tsx";
 
 // Long enough that a scroll moves past `allowableMovement` first, so flicks never count as a press.
 const PRESS_START_SECONDS = 0.05;

@@ -11,7 +11,8 @@ import {
   type ProjectCloneSnapshot,
 } from "@t3tools/contracts/projectClone";
 import { msg } from "gt-i18n";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { leaveNewChatProject } from "../../state/newChat.ts";

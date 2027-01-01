@@ -12,7 +12,8 @@ import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { msg } from "gt-i18n";
-import { Text, TextInput, View, type ViewRef } from "nitro-ui-renderer";
+import { View, type ViewRef } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 import { useLayoutEffect, useRef } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";
@@ -22,7 +23,6 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { type Theme, useTheme } from "../../ui/theme.ts";
-import { useTextRoles } from "../../ui/typography.ts";
 import { dismissKeyboard } from "../../ui/uikit.ts";
 import { startRenaming } from "./environmentActions.ts";
 import { useEnvironmentPage } from "./environmentPage.ts";
@@ -206,7 +206,7 @@ function NameField({ environmentId }: { readonly environmentId: EnvironmentId })
 function StatusLine() {
   const m = useMessages();
   const theme = useTheme();
-  const size = useTextRoles()("footnote");
+  const size = 14;
   const { presentation, access, state } = useEnvironmentPage();
   const { entry } = presentation;
   const focused = useIsFocused();

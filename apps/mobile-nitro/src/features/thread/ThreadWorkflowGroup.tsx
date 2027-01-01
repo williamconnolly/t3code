@@ -13,7 +13,8 @@ import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useState, type ReactNode } from "react";
-import { ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { environmentThreadShells } from "../../state/threads.ts";
