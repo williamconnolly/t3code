@@ -70,7 +70,7 @@ export function ShelfHeader(props: {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-        minHeight: SHELF_MIN_HEIGHT,
+        minHeight: props.kind === "working" ? GROUP_HEADER_MIN_HEIGHT : SHELF_MIN_HEIGHT,
         paddingLeft: props.sidebarPane === true ? SIDEBAR_EDGE_INSET : 20,
         paddingRight: props.sidebarPane === true ? SIDEBAR_EDGE_INSET : 20,
       }}

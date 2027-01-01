@@ -919,6 +919,23 @@ export type ThreadListRowItem<P extends ThreadListPendingTask = ThreadListPendin
   | ThreadListSnoozedShelfListItem
   | ThreadListSettledShelfListItem;
 
+/** Keep shortcut and selection order aligned with a separately scrolling Working panel. */
+export function splitWorkingPanel<P extends ThreadListPendingTask>(rows: ThreadListRowItem<P>[]) {
+  const start = rows.findIndex((row) => row.type === "list-working-shelf");
+  const header = rows[start];
+  if (header?.type !== "list-working-shelf") return { panel: null, list: rows, ordered: rows };
+
+  // Grouped threads stay in their group, so only thread rows can follow this heading.
+  const threads: ThreadListThreadRow[] = [];
+  for (let index = start + 1; index < rows.length; index++) {
+    const row = rows[index];
+    if (row?.type !== "list-thread") break;
+    threads.push(row);
+  }
+  const list = [...rows.slice(0, start), ...rows.slice(start + 1 + threads.length)];
+  return { panel: { header, threads }, list, ordered: [...threads, ...list] };
+}
+
 function spliceProjectFolderListItems<Item>(
   threadItems: ReadonlyArray<Item>,
   activeEnd: number,
