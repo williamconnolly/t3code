@@ -9,7 +9,8 @@ import { customThemesPatch } from "@t3tools/shared/mobileTheme";
 import type { ThemeDefinition } from "@t3tools/shared/themePalettes";
 import { msg } from "gt-i18n";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { t3Platform } from "../../platform/native.ts";

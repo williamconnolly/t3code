@@ -476,6 +476,7 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
       return
     }
     dirty = false
+    if let bar = controller.navigationController?.navigationBar { NavigationText.track(bar) }
     let item = controller.navigationItem
     let itemChanged = configuredItem !== item
     configuredItem = item
@@ -941,7 +942,7 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
     search.obscuresBackgroundDuringPresentation = false
     search.hidesNavigationBarDuringPresentation = false
     search.searchBar.autocapitalizationType = .none
-    SearchFieldTint.track(search.searchBar)
+    NavigationText.track(search.searchBar)
     search.searchResultsUpdater = self
     search.delegate = self
     search.searchBar.delegate = self

@@ -10,7 +10,8 @@ import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { formatQueryError } from "../../state/forge.ts";

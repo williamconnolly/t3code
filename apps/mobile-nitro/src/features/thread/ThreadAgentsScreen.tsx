@@ -23,7 +23,8 @@ import * as Atom from "effect/reactivity/Atom";
 import { msg, part, plural } from "gt-i18n";
 import { useMemo, useState } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { useInspectorPane } from "../../navigation/splitView.ts";

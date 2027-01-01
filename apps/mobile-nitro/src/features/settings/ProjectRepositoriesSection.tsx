@@ -16,7 +16,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, type Msg } from "gt-i18n";
 import { useState } from "react";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { filesystemEnvironment } from "../../state/filesystem.ts";

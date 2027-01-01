@@ -18,7 +18,8 @@ import {
   useState,
   type Ref,
 } from "react";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m, m as resolveNow, useMessages } from "../../i18n/messages.ts";
 import { copyText, t3Platform } from "../../platform/native.ts";

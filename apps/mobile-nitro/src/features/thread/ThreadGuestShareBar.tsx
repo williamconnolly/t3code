@@ -14,7 +14,8 @@ import type { ThreadGuestMessage, ThreadGuestShare } from "@t3tools/contracts/gu
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { appAtomRegistry } from "../../state/registry.ts";

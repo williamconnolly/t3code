@@ -8,14 +8,15 @@ import {
   useContext,
 } from "react";
 import { Platform } from "nitro-ui-core";
-import { type ColorValue, Text, View } from "nitro-ui-renderer";
+import { type ColorValue, View } from "nitro-ui-renderer";
 import { msg } from "gt-i18n";
 
 import { useMessages } from "../i18n/messages.ts";
 import { Icon } from "./Icon.tsx";
 import { AccessibilityTitle, Pressable } from "./Pressable.tsx";
 import { useTheme } from "./theme.ts";
-import { rem, useTextRoles } from "./typography.ts";
+import { Text } from "./Text.tsx";
+import { rem, TEXT_ROLES } from "./typography.ts";
 
 const SidebarListContext = createContext(false);
 
@@ -54,7 +55,6 @@ export function GroupedSection(props: {
   readonly children: ReactNode;
 }) {
   const theme = useTheme();
-  const size = useTextRoles();
   const sidebar = useContext(SidebarListContext);
   const rows = Children.toArray(props.children);
   if (sidebar) {
@@ -62,7 +62,7 @@ export function GroupedSection(props: {
       <View layout={{ gap: rem(0.25) }}>
         {props.title === undefined ? null : (
           <Text
-            fontSize={size("footnote")}
+            fontSize={TEXT_ROLES.footnote}
             fontWeight="medium"
             color={theme.muted}
             layout={{ paddingLeft: rem(0.5) }}
@@ -73,7 +73,7 @@ export function GroupedSection(props: {
         <View>{rows}</View>
         {props.footer === undefined ? null : (
           <Text
-            fontSize={size("footnote")}
+            fontSize={TEXT_ROLES.footnote}
             color={theme.muted}
             numberOfLines={0}
             layout={{ paddingLeft: rem(0.5), paddingRight: rem(0.5) }}
@@ -88,7 +88,7 @@ export function GroupedSection(props: {
     <View layout={{ gap: rem(0.5) }}>
       {props.title === undefined ? null : (
         <Text
-          fontSize={size("footnote")}
+          fontSize={TEXT_ROLES.footnote}
           fontWeight="medium"
           color={theme.muted}
           layout={{ paddingLeft: Platform.OS === "android" ? 16 : rem(0.5) }}
@@ -120,7 +120,7 @@ export function GroupedSection(props: {
       </View>
       {props.problem === undefined ? null : (
         <Text
-          fontSize={size("footnote")}
+          fontSize={TEXT_ROLES.footnote}
           color={theme.danger}
           numberOfLines={0}
           layout={{ paddingLeft: rem(1), paddingRight: rem(1) }}
@@ -130,7 +130,7 @@ export function GroupedSection(props: {
       )}
       {props.footer === undefined ? null : (
         <Text
-          fontSize={size("footnote")}
+          fontSize={TEXT_ROLES.footnote}
           color={theme.muted}
           numberOfLines={0}
           layout={{ paddingLeft: rem(1), paddingRight: rem(1) }}
@@ -164,7 +164,6 @@ export const GroupedRow = memo(function GroupedRow(props: {
   readonly onPress?: () => void;
 }) {
   const theme = useTheme();
-  const size = useTextRoles();
   const sidebar = useContext(SidebarListContext);
   const disabled = props.disabled === true;
   const tint = disabled ? theme.tertiary : props.tint;
@@ -182,7 +181,7 @@ export const GroupedRow = memo(function GroupedRow(props: {
       )}
       {props.subtitle === undefined ? (
         <Text
-          fontSize={size("body")}
+          fontSize={TEXT_ROLES.body}
           color={tint ?? theme.foreground}
           numberOfLines={1}
           iosRenderer="core-text"
@@ -193,7 +192,7 @@ export const GroupedRow = memo(function GroupedRow(props: {
       ) : (
         <View layout={TITLE_COLUMN_LAYOUT}>
           <Text
-            fontSize={size("body")}
+            fontSize={TEXT_ROLES.body}
             color={tint ?? theme.foreground}
             numberOfLines={1}
             iosRenderer="core-text"
@@ -201,7 +200,7 @@ export const GroupedRow = memo(function GroupedRow(props: {
             {props.title}
           </Text>
           <Text
-            fontSize={size("footnote")}
+            fontSize={TEXT_ROLES.footnote}
             color={props.subtitleColor ?? theme.muted}
             numberOfLines={props.subtitleLines ?? 2}
             ellipsizeMode="tail"
@@ -212,7 +211,7 @@ export const GroupedRow = memo(function GroupedRow(props: {
       )}
       {props.detail === undefined ? null : (
         <Text
-          fontSize={size("footnote")}
+          fontSize={TEXT_ROLES.footnote}
           color={props.detailColor ?? theme.muted}
           numberOfLines={1}
           ellipsizeMode="tail"
@@ -262,7 +261,6 @@ export function LargeTitle(props: { readonly title: string; readonly topInset: n
 // open page sits on the selected-thread color like a selected chat.
 function SidebarRow(props: Parameters<typeof GroupedRow>[0]) {
   const theme = useTheme();
-  const size = useTextRoles();
   const m = useMessages();
   const label = [props.title, props.subtitle, props.detail].filter(Boolean).join(", ");
   const disabled = props.disabled === true;
@@ -282,7 +280,7 @@ function SidebarRow(props: Parameters<typeof GroupedRow>[0]) {
       )}
       {props.subtitle === undefined ? (
         <Text
-          fontSize={size("body")}
+          fontSize={TEXT_ROLES.body}
           color={tint ?? theme.foreground}
           numberOfLines={1}
           iosRenderer="core-text"
@@ -293,21 +291,21 @@ function SidebarRow(props: Parameters<typeof GroupedRow>[0]) {
       ) : (
         <View layout={TITLE_COLUMN_LAYOUT}>
           <Text
-            fontSize={size("body")}
+            fontSize={TEXT_ROLES.body}
             color={tint ?? theme.foreground}
             numberOfLines={1}
             iosRenderer="core-text"
           >
             {props.title}
           </Text>
-          <Text fontSize={size("footnote")} color={theme.muted} numberOfLines={2}>
+          <Text fontSize={TEXT_ROLES.footnote} color={theme.muted} numberOfLines={2}>
             {props.subtitle}
           </Text>
         </View>
       )}
       {props.detail === undefined ? null : (
         <Text
-          fontSize={size("footnote")}
+          fontSize={TEXT_ROLES.footnote}
           color={theme.muted}
           numberOfLines={1}
           ellipsizeMode="tail"

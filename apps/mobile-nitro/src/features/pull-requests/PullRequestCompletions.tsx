@@ -14,7 +14,8 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
-import { Text, type TextInputRef, View } from "nitro-ui-renderer";
+import { type TextInputRef, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { pullRequests } from "../../state/forge.ts";

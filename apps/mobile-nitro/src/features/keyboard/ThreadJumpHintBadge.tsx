@@ -1,4 +1,5 @@
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useTheme } from "../../ui/theme.ts";
 

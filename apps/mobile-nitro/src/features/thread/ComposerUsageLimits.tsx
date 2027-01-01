@@ -16,7 +16,8 @@ import {
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { msg } from "gt-i18n";
 import { type ReactNode, useState } from "react";
-import { ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useThreadPicks } from "../modelPicker/ModelPicker.tsx";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";

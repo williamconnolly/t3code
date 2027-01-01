@@ -77,12 +77,17 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
 
   func setComposeFabShown(shown: Bool) throws {}
 
-  // The navigation chrome is Android's. iOS takes only the text input colors from the config:
+  // iOS uses this bridge for native text sizes and input colors:
   // Nitro UI's TextInput has no color props, and a search field's caret is the system tint.
   // The RN app tints search with its navigation tint, so that caret has its own color.
   func setAndroidNavigationStyle(style: String) throws {
     guard let json = try? JSONSerialization.jsonObject(with: Data(style.utf8)) as? [String: Any]
     else { return }
+    if let title = json["titleSize"] as? Double, let search = json["searchSize"] as? Double {
+      DispatchQueue.main.async {
+        NavigationText.resize(title: title, search: search)
+      }
+    }
     func color(_ key: String) -> UIColor? { (json[key] as? String).flatMap(cssColor) }
     guard let text = color("inputText"), let placeholder = color("inputPlaceholder"),
       let cursor = color("inputCursor")
@@ -91,7 +96,7 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
     let prominentAction = color("prominentAction")
     DispatchQueue.main.async {
       TextInputTheme.colors = TextInputColors(text: text, placeholder: placeholder, cursor: cursor)
-      SearchFieldTint.color = searchCursor
+      NavigationText.color = searchCursor
       SheetController.confirmTint = prominentAction
     }
   }
@@ -582,11 +587,42 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
   }
 }
 
-/// Tints search field carets with the theme, live ones included; UIKit's default is the system tint.
-enum SearchFieldTint {
+/// UIKit owns these views outside the React tree. Keep mounted screens in sync without retaining them.
+@MainActor
+enum NavigationText {
+  private static let bars = NSHashTable<UINavigationBar>.weakObjects()
+  private static var titleSize: CGFloat = 18
+  private static var searchSize: CGFloat = 17
+
+  static func resize(title: CGFloat, search: CGFloat) {
+    guard title != titleSize || search != searchSize else { return }
+    titleSize = title
+    searchSize = search
+    for bar in bars.allObjects { applyTitle(bar) }
+    for field in fields.allObjects { field.font = .systemFont(ofSize: searchSize) }
+  }
+
+  static func track(_ bar: UINavigationBar) {
+    guard !bars.contains(bar) else { return }
+    bars.add(bar)
+    if titleSize != 18 { applyTitle(bar) }
+  }
+
+  private static func applyTitle(_ bar: UINavigationBar) {
+    let font = UIFont.systemFont(ofSize: titleSize, weight: .heavy)
+    // AppDelegate installs the same appearance for every bar position.
+    let appearance = bar.standardAppearance
+    appearance.titleTextAttributes[.font] = font
+    bar.titleTextAttributes = appearance.titleTextAttributes
+    bar.standardAppearance = appearance
+    bar.scrollEdgeAppearance = appearance
+    bar.compactAppearance = appearance
+    bar.compactScrollEdgeAppearance = appearance
+  }
+
   private static let fields = NSHashTable<UISearchTextField>.weakObjects()
 
-  nonisolated(unsafe) static var color: UIColor? {
+  static var color: UIColor? {
     didSet {
       guard let color, color != oldValue else { return }
       for field in fields.allObjects { field.tintColor = color }
@@ -595,6 +631,7 @@ enum SearchFieldTint {
 
   static func track(_ searchBar: UISearchBar) {
     fields.add(searchBar.searchTextField)
+    if searchSize != 17 { searchBar.searchTextField.font = .systemFont(ofSize: searchSize) }
     if let color { searchBar.searchTextField.tintColor = color }
   }
 }
@@ -742,6 +779,7 @@ private final class SheetController: NSObject, UISearchResultsUpdating,
     self.onClosed = onClosed
     hasIndependentLists = !searchPlaceholder.isEmpty
     super.init()
+    NavigationText.track(navigation.navigationBar)
     root.title = title
     navigation.setNavigationBarHidden(title.isEmpty, animated: false)
     if title.isEmpty {
@@ -770,7 +808,7 @@ private final class SheetController: NSObject, UISearchResultsUpdating,
       search.searchResultsUpdater = self
       search.obscuresBackgroundDuringPresentation = false
       search.searchBar.placeholder = searchPlaceholder
-      SearchFieldTint.track(search.searchBar)
+      NavigationText.track(search.searchBar)
       root.navigationItem.searchController = search
       root.navigationItem.hidesSearchBarWhenScrolling = false
       if #available(iOS 26.0, *), posture != "pad", posture != "duo-folded" {

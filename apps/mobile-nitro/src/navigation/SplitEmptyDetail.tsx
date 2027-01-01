@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../ui/Text.tsx";
 
 import { forgeListAtom } from "../features/forge/forgeList.tsx";
 import { useMessages } from "../i18n/messages.ts";

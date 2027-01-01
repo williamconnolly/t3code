@@ -12,7 +12,8 @@ import type {
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { createContext, memo, useContext, useRef, useState } from "react";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import { msg, select, plural, part } from "gt-i18n";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";

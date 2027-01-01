@@ -1,5 +1,5 @@
 import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import {
   ANOTHER_ADDRESS,
   type LinkableMachine,
@@ -32,7 +32,8 @@ import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import * as Result from "effect/Result";
 import { useRef, useState } from "react";
-import { renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
+import { renderRoot, View, ViewController } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { relayEnvironmentDiscovery } from "../../state/cloud.ts";
@@ -41,6 +42,7 @@ import {
   peerLinkEnvironment,
   useLinkableMachines,
 } from "../../state/peerLinks.ts";
+import { AppProviders } from "../../AppProviders.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import {
   environmentSession,
@@ -233,9 +235,9 @@ function openLinkRequestSheet(target: SheetTarget) {
   if (sheet === undefined) {
     sheet = new ViewController();
     renderRoot(
-      <RegistryContext.Provider value={appAtomRegistry}>
+      <AppProviders>
         <LinkSheetContent />
-      </RegistryContext.Provider>,
+      </AppProviders>,
       sheet,
     );
   }

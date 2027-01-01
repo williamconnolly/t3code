@@ -1,4 +1,4 @@
-import { Text } from "nitro-ui-renderer";
+import { Text } from "./Text.tsx";
 
 import { Icon } from "./Icon.tsx";
 import { Pressable } from "./Pressable.tsx";

@@ -85,9 +85,9 @@ import {
   type ListRenderers,
   ScrollView,
   ScrollViewContent,
-  Text,
   View,
 } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { openModelPicker, useThreadPicks } from "../modelPicker/ModelPicker.tsx";
 import type { ModelOption } from "../modelPicker/modelOptions.ts";

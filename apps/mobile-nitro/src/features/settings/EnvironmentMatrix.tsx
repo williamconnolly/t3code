@@ -13,7 +13,7 @@ import {
 import type { ProviderNote } from "@t3tools/client-runtime/providers-matrix";
 import { msg, type Msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";
@@ -23,7 +23,8 @@ import { MenuChevron, type MenuItem, MenuOverlay } from "../../ui/MenuButton.tsx
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
-import { rem, useTextRoles } from "../../ui/typography.ts";
+import { Text, useTextScale } from "../../ui/Text.tsx";
+import { rem, TEXT_ROLES } from "../../ui/typography.ts";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";
 import { useScreenSize } from "../thread/embedWidth.ts";
 import { ProviderStatusDot } from "./ProviderStatusDot.tsx";
@@ -72,11 +73,13 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
   readonly children?: ReactNode;
 }) {
   const m = useMessages();
-  const size = useTextRoles();
+  const scale = useTextScale();
   const width = useCardWidth();
   const { rows, environments } = props;
   const column =
-    rows.length === 0 ? null : matrixColumnWidth(width, environments.length, size("body") / 16);
+    rows.length === 0
+      ? null
+      : matrixColumnWidth(width, environments.length, scale(TEXT_ROLES.body) / TEXT_ROLES.body);
   const labelled = column !== null && props.labelledColumns !== false;
   return (
     <View layout={{ gap: 8 }}>
@@ -137,7 +140,6 @@ function ColumnHeader(props: {
   readonly title: string | undefined;
 }) {
   const theme = useTheme();
-  const size = useTextRoles();
   const labels = matrixColumnLabels(props.environments);
   return (
     <View
@@ -150,7 +152,7 @@ function ColumnHeader(props: {
     >
       <View layout={{ flex: 1, alignSelf: "flex-end" }}>
         {props.title === undefined ? null : (
-          <Text fontSize={size("footnote")} fontWeight="medium" color={theme.muted}>
+          <Text fontSize={TEXT_ROLES.footnote} fontWeight="medium" color={theme.muted}>
             {props.title}
           </Text>
         )}
@@ -167,7 +169,12 @@ function ColumnHeader(props: {
           }}
         >
           <Icon name={MACHINE_SYMBOLS[environment.machine]} size={20} color={theme.iconMuted} />
-          <Text fontSize={size("micro")} color={theme.muted} numberOfLines={2} textAlign="center">
+          <Text
+            fontSize={TEXT_ROLES.micro}
+            color={theme.muted}
+            numberOfLines={2}
+            textAlign="center"
+          >
             {labels[index]!}
           </Text>
         </View>
@@ -184,7 +191,6 @@ function GridRow(props: {
   readonly onPress: (() => void) | undefined;
 }) {
   const theme = useTheme();
-  const size = useTextRoles();
   const { row } = props;
   const { name, detail } = row.grid ?? row;
   return (
@@ -203,12 +209,12 @@ function GridRow(props: {
     >
       {props.leading}
       <View layout={{ flex: 1, paddingLeft: props.leading == null ? 0 : ICON_GAP }}>
-        <Text fontSize={size("body")} color={theme.foreground} numberOfLines={1}>
+        <Text fontSize={TEXT_ROLES.body} color={theme.foreground} numberOfLines={1}>
           {name}
         </Text>
         {detail === undefined ? null : (
           <Text
-            fontSize={size("caption")}
+            fontSize={TEXT_ROLES.caption}
             color={row.detailTone === "warning" ? theme.warningForeground : theme.muted}
             numberOfLines={1}
           >
@@ -231,7 +237,6 @@ function GridRow(props: {
 function StateMark({ state }: { readonly state: MatrixState }) {
   const m = useMessages();
   const theme = useTheme();
-  const size = useTextRoles();
   switch (state.kind) {
     case "none":
     case "offline":
@@ -243,14 +248,14 @@ function StateMark({ state }: { readonly state: MatrixState }) {
       );
     case "unknown":
       return (
-        <Text fontSize={size("caption")} color={theme.muted}>
+        <Text fontSize={TEXT_ROLES.caption} color={theme.muted}>
           {state.failed ? "?" : "…"}
         </Text>
       );
     case "time":
       return (
         <Text
-          fontSize={size("caption")}
+          fontSize={TEXT_ROLES.caption}
           fontWeight={state.now ? "medium" : "regular"}
           color={state.now ? theme.foreground : theme.muted}
           numberOfLines={1}
@@ -260,7 +265,7 @@ function StateMark({ state }: { readonly state: MatrixState }) {
       );
     case "off":
       return (
-        <Text fontSize={size("caption")} color={theme.muted}>
+        <Text fontSize={TEXT_ROLES.caption} color={theme.muted}>
           {m(matrixStateLabel(state))}
         </Text>
       );
@@ -311,7 +316,6 @@ export function MatrixListRow(props: {
 }) {
   const m = useMessages();
   const theme = useTheme();
-  const size = useTextRoles();
   const { note, action, menu, onPress, aside } = props;
   const disabled = props.disabled === true;
   const lines = props.oneLine === true ? 1 : 0;
@@ -330,7 +334,7 @@ export function MatrixListRow(props: {
   const actionText =
     action === undefined ? null : (
       <Text
-        fontSize={size("body")}
+        fontSize={TEXT_ROLES.body}
         color={props.actionTone === "danger" ? theme.danger : theme.primaryText}
       >
         {action}
@@ -342,7 +346,7 @@ export function MatrixListRow(props: {
       <View layout={{ flex: 1, gap: 2 }}>
         <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text
-            fontSize={size("body")}
+            fontSize={TEXT_ROLES.body}
             color={
               props.tone === "action"
                 ? theme.primaryText
@@ -366,7 +370,7 @@ export function MatrixListRow(props: {
               }}
             >
               <Text
-                fontSize={size("footnote")}
+                fontSize={TEXT_ROLES.footnote}
                 color={theme.muted}
                 numberOfLines={1}
                 layout={{ flexShrink: 1 }}
@@ -389,7 +393,7 @@ export function MatrixListRow(props: {
           <View layout={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
             {note.dot === undefined ? null : <ProviderStatusDot tone={note.dot} />}
             <Text
-              fontSize={size("footnote")}
+              fontSize={TEXT_ROLES.footnote}
               color={
                 note.tone === "danger"
                   ? theme.danger
@@ -408,7 +412,7 @@ export function MatrixListRow(props: {
       {props.valueIcon}
       {props.value === undefined ? null : (
         <Text
-          fontSize={size("footnote")}
+          fontSize={TEXT_ROLES.footnote}
           color={theme.muted}
           numberOfLines={1}
           layout={{ maxWidth: "45%", flexShrink: 1 }}

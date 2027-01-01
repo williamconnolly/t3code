@@ -2,7 +2,8 @@ import { useAtomValue } from "@effect/atom-react";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isFileQuoteReviewComment } from "@t3tools/shared/reviewCommentFormat";
 import { Platform } from "nitro-ui-core";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import { msg } from "gt-i18n";
 
 import { useMessages } from "../../i18n/messages.ts";

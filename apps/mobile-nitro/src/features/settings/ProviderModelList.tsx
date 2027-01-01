@@ -12,7 +12,6 @@ import {
   type ListItem,
   type ListRenderers,
   type ListReorderEvent,
-  Text,
   View,
 } from "nitro-ui-renderer";
 import { createContext, type ReactNode, use, useEffect, useState } from "react";
@@ -25,7 +24,8 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { SwipeActions } from "../../ui/SwipeActions.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { rem, useTextRoles } from "../../ui/typography.ts";
+import { Text, useTextScale } from "../../ui/Text.tsx";
+import { rem, TEXT_ROLES } from "../../ui/typography.ts";
 import { Note, PickedCircle } from "./controls.tsx";
 
 type Place = RowPlace<ListedModel>;
@@ -147,10 +147,9 @@ export function ProviderModelList(props: ModelListProps) {
 
 function GroupTitle(props: { readonly children: string }) {
   const theme = useTheme();
-  const size = useTextRoles();
   return (
     <Text
-      fontSize={size("footnote")}
+      fontSize={TEXT_ROLES.footnote}
       fontWeight="medium"
       color={theme.muted}
       layout={{ paddingLeft: 12, paddingTop: 16, paddingBottom: 8 }}
@@ -161,8 +160,8 @@ function GroupTitle(props: { readonly children: string }) {
 }
 
 function useRowHeight(): number {
-  const size = useTextRoles();
-  return Math.max(60, Math.ceil((size("body") + size("footnote")) * 1.4) + 20);
+  const scale = useTextScale();
+  return Math.max(60, Math.ceil((scale(TEXT_ROLES.body) + scale(TEXT_ROLES.footnote)) * 1.4) + 20);
 }
 
 function ModelRow({ place }: { readonly place: Place }) {
@@ -173,7 +172,6 @@ function ModelRow({ place }: { readonly place: Place }) {
 function ModelRowContent(props: ModelListProps & { readonly place: Place }) {
   const m = useMessages();
   const theme = useTheme();
-  const size = useTextRoles();
   const height = useRowHeight();
   const { place, canStar, canHide, listing } = props;
   const { row, index, count } = place;
@@ -214,7 +212,7 @@ function ModelRowContent(props: ModelListProps & { readonly place: Place }) {
     >
       <View layout={{ flex: 1, gap: 2 }}>
         <Text
-          fontSize={size("body")}
+          fontSize={TEXT_ROLES.body}
           color={hidden ? theme.muted : theme.foreground}
           numberOfLines={1}
           ellipsizeMode="tail"
@@ -223,7 +221,7 @@ function ModelRowContent(props: ModelListProps & { readonly place: Place }) {
         </Text>
         {details === "" ? null : (
           <Text
-            fontSize={size("footnote")}
+            fontSize={TEXT_ROLES.footnote}
             color={theme.muted}
             numberOfLines={1}
             ellipsizeMode="tail"

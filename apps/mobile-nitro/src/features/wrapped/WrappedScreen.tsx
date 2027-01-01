@@ -14,7 +14,8 @@ import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 import { useEffect, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
-import { Image, ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { Image, ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import { ImageLoader } from "nitro-ui-renderer/hybrids";
 
 import { useMessages } from "../../i18n/messages.ts";

@@ -20,7 +20,7 @@ import { msg } from "gt-i18n";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";
 import { Platform } from "nitro-ui-core";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
@@ -35,7 +35,8 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { GroupedRow } from "../../ui/Grouped.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { rem, useTextRoles } from "../../ui/typography.ts";
+import { Text } from "../../ui/Text.tsx";
+import { rem, TEXT_ROLES } from "../../ui/typography.ts";
 import { alert, confirm, showAlert } from "../../ui/uikit.ts";
 import { accessLabel } from "../thread/LinkRequestCard.tsx";
 import { Note, SettingsPage } from "./controls.tsx";
@@ -81,7 +82,6 @@ const startOfMinute = (nowMs: number) => nowMs - (nowMs % 60_000);
 
 function LinkedEnvironments({ environmentId, environmentLabel }: SectionProps) {
   const theme = useTheme();
-  const size = useTextRoles();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const listAtom = peerLinkEnvironment.list({ environmentId, input: {} });
@@ -206,7 +206,7 @@ function LinkedEnvironments({ environmentId, environmentLabel }: SectionProps) {
       ))}
       <Text
         key="footer"
-        fontSize={size("footnote")}
+        fontSize={TEXT_ROLES.footnote}
         color={theme.muted}
         numberOfLines={0}
         layout={{ paddingTop: rem(0.5), paddingLeft: rem(1), paddingRight: rem(1) }}

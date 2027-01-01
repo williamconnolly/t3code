@@ -7,7 +7,7 @@ import {
   sortProjectsByGroupOrder,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { quietThreadShellList } from "@t3tools/client-runtime/state/threads";
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   claimThreadOpen,
@@ -52,12 +52,11 @@ import {
   List,
   type ListRenderers,
   renderRoot,
-  Text,
-  TextInput,
   type TextInputRef,
   View,
   ViewController,
 } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 
 import { m as mNow, type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import {
@@ -72,6 +71,7 @@ import { environmentPresentations } from "../../state/environments.ts";
 import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
 import { readNewThreadProject } from "../../state/newThreadProject.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
+import { AppProviders } from "../../AppProviders.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { useThreadSearch } from "../../state/threadList.ts";
@@ -1027,9 +1027,9 @@ export function openCommandPalette(): void {
   if (paletteController === undefined) {
     paletteController = new ViewController();
     renderRoot(
-      <RegistryContext.Provider value={appAtomRegistry}>
+      <AppProviders>
         <CommandPaletteContent />
-      </RegistryContext.Provider>,
+      </AppProviders>,
       paletteController,
     );
   }

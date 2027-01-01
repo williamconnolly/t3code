@@ -18,14 +18,8 @@ import { textDirection, withTextDirectionMark } from "@t3tools/shared/textDirect
 import { msg, plural, part as gtPart } from "gt-i18n";
 import { isLiquidGlassSupported } from "nitro-ui-glass";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import {
-  ScrollView,
-  ScrollViewContent,
-  Text,
-  TextInput,
-  View,
-  type ViewRef,
-} from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, View, type ViewRef } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 
 import { m as mNow, useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { copyText } from "../../platform/native.ts";

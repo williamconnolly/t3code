@@ -60,9 +60,9 @@ import {
   type ListDataSourceConfig,
   type ListItem,
   type ListRenderers,
-  Text,
   View,
 } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import { msg, plural, part, select } from "gt-i18n";
 
 import { type MessageResolver, m as mNow, useMessages } from "../../i18n/messages.ts";

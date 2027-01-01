@@ -90,14 +90,8 @@ import {
 } from "react";
 import { Platform } from "nitro-ui-core";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
-import {
-  ListDataSource,
-  List,
-  type ListItem,
-  type ListRenderers,
-  Text,
-  View,
-} from "nitro-ui-renderer";
+import { ListDataSource, List, type ListItem, type ListRenderers, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { type MessageResolver, m as mNow, useLocale, useMessages } from "../../i18n/messages.ts";
 import { useIsFocused } from "../../lib/screenState.ts";

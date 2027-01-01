@@ -54,7 +54,8 @@ import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { type ReactNode, useRef, useState } from "react";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { openUrl, t3Platform } from "../../platform/native.ts";

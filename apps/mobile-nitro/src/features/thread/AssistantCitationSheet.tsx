@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
 import { fileQuotePreview } from "@t3tools/client-runtime/user-message";
@@ -19,13 +19,15 @@ import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useMemo, useState } from "react";
 import type { StackNavigationProp } from "nitro-ui-navigation";
-import { MaskedView, renderRoot, Text, TextInput, View, ViewController } from "nitro-ui-renderer";
+import { MaskedView, renderRoot, View, ViewController } from "nitro-ui-renderer";
+import { Text, TextInput } from "../../ui/Text.tsx";
 
 import monoFont from "../../assets/fonts/MesloLGS-NF-Regular.ttf";
 import { currentFormattingLocale, m as mNow, useMessages } from "../../i18n/messages.ts";
 import { resolveHighlightLanguage } from "../../lib/highlightLanguage.ts";
 import { tokenizeCode, type HighlightedToken } from "../../lib/highlights.ts";
 import type { DetailRoutes } from "../../routes.ts";
+import { AppProviders } from "../../AppProviders.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { Button } from "../../ui/Button.tsx";
 import { GroupedSection } from "../../ui/Grouped.tsx";
@@ -93,9 +95,9 @@ function presentCitationSheet(target: CitationSheetTarget, title: string) {
   if (sheet === undefined) {
     sheet = new ViewController();
     renderRoot(
-      <RegistryContext.Provider value={appAtomRegistry}>
+      <AppProviders>
         <CitationSheetHost />
-      </RegistryContext.Provider>,
+      </AppProviders>,
       sheet,
     );
   }

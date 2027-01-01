@@ -1,3 +1,4 @@
+import { useTextScale } from "./Text.tsx";
 import { flattenThemeColor, themeColorWithAlpha } from "@t3tools/shared/mobileTheme";
 import { SegmentedControlView } from "app-t3uikit";
 import { useCallback, useLayoutEffect, useRef } from "react";
@@ -89,6 +90,7 @@ export function SegmentedControl<Value extends string | number>(props: {
   const theme = useTheme();
   const colors = segmentedColors(theme);
   const height = props.compact === true ? 34 : 38;
+  const scale = useTextScale();
   const fontSize =
     props.fontSize ?? (props.compact === true ? 13 : props.options.length >= 5 ? 13 : 14);
   const apportionsByContent = props.apportionsSegmentWidthsByContent ?? props.options.length >= 4;
@@ -115,7 +117,7 @@ export function SegmentedControl<Value extends string | number>(props: {
       labels={props.options.map((option) => option.label)}
       selectedIndex={selectedIndex}
       apportionsSegmentWidthsByContent={apportionsByContent}
-      fontSize={fontSize}
+      fontSize={scale(fontSize)}
       trackColor={colors.trackColor}
       selectedColor={colors.selectedColor}
       textColor={colors.textColor}

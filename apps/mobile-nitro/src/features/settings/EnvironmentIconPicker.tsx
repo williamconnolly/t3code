@@ -17,10 +17,10 @@ import {
   Application,
   GestureRecognizerState,
   LongPressGestureRecognizer,
-  Text,
   View,
   type ViewRef,
 } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";

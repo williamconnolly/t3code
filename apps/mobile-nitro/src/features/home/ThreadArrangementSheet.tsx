@@ -30,10 +30,10 @@ import {
   PanGestureRecognizer,
   ScrollView,
   ScrollViewContent,
-  Text,
   View,
   type ViewRef,
 } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 import type { ScrollViewContent as ScrollViewContentRef } from "nitro-ui-renderer/hybrids";
 
 import { useMessages } from "../../i18n/messages.ts";

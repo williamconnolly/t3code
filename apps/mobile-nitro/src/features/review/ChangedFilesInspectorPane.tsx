@@ -9,14 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  ListDataSource,
-  List,
-  type ListItem,
-  type ListRenderers,
-  Text,
-  View,
-} from "nitro-ui-renderer";
+import { ListDataSource, List, type ListItem, type ListRenderers, View } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { fileIconName, Icon } from "../../ui/Icon.tsx";

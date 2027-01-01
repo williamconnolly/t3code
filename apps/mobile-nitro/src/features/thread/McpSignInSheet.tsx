@@ -1,4 +1,4 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { writeAgentMcpServerOff } from "@t3tools/client-runtime/state/server";
 import {
@@ -22,10 +22,12 @@ import * as DateTime from "effect/DateTime";
 import { msg } from "gt-i18n";
 import * as Atom from "effect/reactivity/Atom";
 import { useRef, useState } from "react";
-import { renderRoot, Text, ViewController } from "nitro-ui-renderer";
+import { renderRoot, ViewController } from "nitro-ui-renderer";
+import { Text } from "../../ui/Text.tsx";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { t3Platform } from "../../platform/native.ts";
+import { AppProviders } from "../../AppProviders.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { threadEnvironment } from "../../state/threads.ts";
@@ -99,9 +101,9 @@ export function openMcpSignInSheet(target: SheetTarget) {
   if (sheet === undefined) {
     sheet = new ViewController();
     renderRoot(
-      <RegistryContext.Provider value={appAtomRegistry}>
+      <AppProviders>
         <SheetContent />
-      </RegistryContext.Provider>,
+      </AppProviders>,
       sheet,
     );
   }
