@@ -184,6 +184,8 @@ import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2T
 import { resolveTerminalSessionLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { useAtomValue } from "@effect/atom-react";
 import {
+  lazy,
+  Suspense,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type SetStateAction,
@@ -505,6 +507,7 @@ import {
   makeThreadErrorSetter,
 } from "./ChatView.logic";
 
+const HomeDashboard = lazy(() => import("./HomeDashboard"));
 const EMPTY_PROVIDERS: ServerProvider[] = [];
 const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
   "preparing",
@@ -2019,6 +2022,7 @@ export default function ChatView(props: ChatViewProps) {
     backgroundSubmissionPending,
     hasWorktreeSetupCard: worktreeSetup !== null,
   });
+  const showDashboard = isDraftHeroState && !embedded && !!window.desktopBridge?.getHomeTasks;
   const {
     transitionGroupRef: draftHeroTransitionGroupRef,
     composerAnchorRef: draftHeroComposerAnchorRef,
@@ -4507,9 +4511,12 @@ export default function ChatView(props: ChatViewProps) {
               data-chat-composer-overlay="true"
               className={cn(
                 TIMELINE_SELECTION_DRAG_LOCK_CLASS,
-                isDraftHeroState
-                  ? "pointer-events-none absolute inset-0 z-20 flex flex-col before:basis-[max(0px,calc(50%-5rem))] *:shrink-0 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]"
-                  : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2",
+                "scrollbar-gutter-both",
+                showDashboard
+                  ? "absolute inset-0 z-20 overflow-y-auto pt-28"
+                  : isDraftHeroState
+                    ? "pointer-events-none absolute inset-0 z-20 flex flex-col before:basis-[max(0px,calc(50%-5rem))] *:shrink-0 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]"
+                    : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2",
               )}
             >
               <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
@@ -4842,7 +4849,13 @@ export default function ChatView(props: ChatViewProps) {
                       {isDraftHeroState && composerBannerItems.length > 0 ? (
                         // Out of flow, like the headline, so a notice never moves the centered composer.
                         // Short windows keep the notice in flow so it can use the space above.
-                        <div className="absolute inset-x-0 top-full flex flex-col gap-1 pt-4 [@media(max-height:34rem)]:static">
+                        <div
+                          className={cn(
+                            "flex flex-col gap-1 pt-4",
+                            !showDashboard &&
+                              "absolute inset-x-0 top-full [@media(max-height:34rem)]:static",
+                          )}
+                        >
                           <ComposerBannerStack items={composerBannerItems} detached />
                         </div>
                       ) : null}
@@ -4853,6 +4866,11 @@ export default function ChatView(props: ChatViewProps) {
                     />
                   </div>
                 </div>
+                {showDashboard ? (
+                  <Suspense fallback={null}>
+                    <HomeDashboard />
+                  </Suspense>
+                ) : null}
               </div>
             </div>
 

@@ -1145,6 +1145,22 @@ export type DesktopThreadNotificationEvent =
       >;
     };
 
+export const HomeTaskSchema = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  due: Schema.NullOr(Schema.String),
+  created: Schema.Number,
+  review: Schema.NullOr(
+    Schema.Struct({
+      url: Schema.String,
+      revision: Schema.String,
+      thread: Schema.NullOr(Schema.String),
+      state: Schema.Literals(["running", "failed", "needs-input", "queued", "linked"]),
+    }),
+  ),
+});
+export type HomeTask = typeof HomeTaskSchema.Type;
+
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1265,6 +1281,7 @@ export interface DesktopBridge {
   receiveProviderAuthCallback: (authorizationUrl: string) => Promise<string>;
   cancelProviderAuthCallback: (authorizationUrl: string) => Promise<void>;
   startFileDrag: (input: { environmentId: EnvironmentId; path: string }) => Promise<boolean>;
+  getHomeTasks?: () => Promise<ReadonlyArray<HomeTask> | null>;
   openExternal: (url: string) => Promise<boolean>;
   /** Reads http(s) media in the main process, outside renderer CORS and CSP; null on network failure. */
   readMedia: (url: string) => Promise<DesktopMediaRead | null>;
