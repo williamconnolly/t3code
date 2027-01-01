@@ -195,7 +195,7 @@ function ExpandedWorkGroupEntries({
   groupedEntries: ReadonlyArray<TimelineWorkEntry>;
   workspaceRoot: string | undefined;
 }) {
-  const { workGroupViewState: viewState, onToggleWorkEntry } = use(TimelineRowCtx);
+  const { workGroupViewState: viewState, onToggleWorkEntry, traceExpanded } = use(TimelineRowCtx);
   const gt = useGT();
   const [initialScrollIndex] = useState(() =>
     resolveWorkGroupScrollIndex(entries, viewState.scrollPositions.get(anchorKey)),
@@ -352,7 +352,7 @@ function ExpandedWorkGroupEntries({
           aria-keyshortcuts="Space Shift+Space"
           data-tool-group-scroll
           style={{
-            maxHeight: `calc(min(18rem, 50dvh) + ${expandedContentHeight}px + var(${workGroupOverflowAllowanceVar}, 0px))`,
+            maxHeight: `calc(min(18rem, 50dvh) + ${traceExpanded ? 0 : expandedContentHeight}px + var(${workGroupOverflowAllowanceVar}, 0px))`,
           }}
           className={cn(
             "scrollbar-gutter-stable scroll-py-6 overflow-x-hidden rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",

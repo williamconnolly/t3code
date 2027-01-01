@@ -317,4 +317,21 @@ describe("parseSideChatCommand", () => {
       prompt: "  retries: 3\n  timeout: 30",
     });
   });
+
+  it.each(["/btw", "/side"])("accepts an assistant citation immediately after %s", (command) => {
+    const citation =
+      "[Assistant quote](t3-citation://v1/environment/thread/message?text=quote&start=0&end=5&prefix=&suffix=&comment=follow-up)";
+    expect(parseSideChatCommand(`  ${command}${citation} another question  `)).toEqual({
+      prompt: `${citation} another question`,
+    });
+    expect(parseSideChatCommand(`${command} ${citation}`)).toEqual({ prompt: citation });
+    expect(parseSideChatCommand(`${command}[text](https://example.com)${citation}`)).toBeNull();
+    expect(parseSideChatCommand(`${command}[Assistant quote](t3-citation://v1/a/b/c)`)).toBeNull();
+  });
+
+  it("ignores other commands and inline mentions", () => {
+    expect(parseSideChatCommand("/sidebar")).toBeNull();
+    expect(parseSideChatCommand("/btwx")).toBeNull();
+    expect(parseSideChatCommand("ask /side later")).toBeNull();
+  });
 });

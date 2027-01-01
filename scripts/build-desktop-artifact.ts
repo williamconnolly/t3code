@@ -20,6 +20,7 @@ import {
 import { fromYaml } from "@t3tools/shared/schemaYaml";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { clerkFrontendApiHostnameFromPublishableKey } from "@t3tools/shared/relayAuth";
+import { isSecureRelayUrl } from "@t3tools/shared/relayUrl";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import rootPackageJson from "../package.json" with { type: "json" };
 import desktopPackageJson from "../apps/desktop/package.json" with { type: "json" };
@@ -42,7 +43,7 @@ import {
   findInlinedExternalPackages,
   selectCliRuntimeExternalDependencies,
 } from "./lib/cli-external-packages.ts";
-import { loadRepoEnv } from "./lib/public-config.ts";
+import { assertConnectBuildConfig, loadRepoEnv } from "./lib/public-config.ts";
 import { selectDesktopRuntimeExternalDependencies } from "./lib/desktop-external-packages.ts";
 import { resolveCatalogDependencies } from "./lib/resolve-catalog.ts";
 import { resolveTaggedSourceVersion } from "./lib/tagged-source-version.ts";
@@ -69,6 +70,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
 const DESKTOP_APP_ID = "com.t3tools.t3code";
+const KNIGHTLEY_NAME = "T3 Code Knightley";
+const KNIGHTLEY_BUILD = Config.Boolean("T3CODE_DESKTOP_KNIGHTLEY").pipe(Config.withDefault(false));
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -243,6 +246,16 @@ export class StagePackageMutationOutsideStageError extends Schema.TaggedError<St
 ) {
   override get message(): string {
     return `Refusing to ${this.operation} outside stage directory (${this.stageDir}): ${this.targetPath} resolves to ${this.resolvedPath}`;
+  }
+}
+class DesktopConnectBuildConfigurationError extends Schema.TaggedError<DesktopConnectBuildConfigurationError>()(
+  "DesktopConnectBuildConfigurationError",
+  { cause: Schema.Defect() },
+) {
+  override get message(): string {
+    return this.cause instanceof Error
+      ? this.cause.message
+      : "Could not read T3 Connect build configuration.";
   }
 }
 
@@ -996,6 +1009,7 @@ interface ResolvedBuildOptions {
 
 interface StagePackageJson {
   readonly name: string;
+  readonly productName?: string;
   readonly version: string;
   readonly buildVersion: string;
   readonly t3codeCommitHash: string;
@@ -3032,11 +3046,17 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   arch?: typeof BuildArch.Type,
   officeUnpack: readonly string[] = [],
 ) {
+  const knightley = platform !== "linux" && (yield* KNIGHTLEY_BUILD);
+  const windowsKnightley = knightley && platform === "win";
+  const productName = knightley ? KNIGHTLEY_NAME : resolveDesktopProductName(version);
+  const knightleyArtifactName = windowsKnightley
+    ? "t3code-knightley-${version}-win-${arch}.${ext}"
+    : "t3code-knightley-${version}-${arch}.${ext}";
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
-    appId: DESKTOP_APP_ID,
-    productName: resolveDesktopProductName(version),
-    artifactName: "T3-Code-${version}-${arch}.${ext}",
+    appId: knightley ? "dev.willconnolly.t3code" : DESKTOP_APP_ID,
+    productName,
+    artifactName: knightley ? knightleyArtifactName : "T3-Code-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -3075,14 +3095,39 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
       ...(platform === "mac" ? MAC_MODIFIER_PAIR_EXTRA_RESOURCES : []),
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
-      ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
+      ...(platform === "win" && !windowsKnightley && wslRuntimeBundled
+        ? WSL_RUNTIME_EXTRA_RESOURCES
+        : []),
     ],
   };
   const updateChannel = resolveDesktopUpdateChannel(version);
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
-  if (!isDesktopPreviewVersion(version)) {
-    const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
+  if (!windowsKnightley && !isDesktopPreviewVersion(version)) {
+    const genericFeedUrl = yield* Config.schema(
+      Schema.String.check(
+        Schema.makeFilter(
+          (value) => {
+            const url = URL.parse(value);
+            return (
+              url !== null &&
+              url.protocol === "https:" &&
+              !url.username &&
+              !url.password &&
+              !url.search &&
+              !url.hash
+            );
+          },
+          {
+            expected: "an HTTPS update feed directory URL without credentials, query, or fragment",
+          },
+        ),
+      ),
+      "T3CODE_DESKTOP_UPDATE_FEED_URL",
+    ).pipe(Config.option);
+    const publishConfig = Option.isSome(genericFeedUrl)
+      ? { provider: "generic", url: genericFeedUrl.value }
+      : yield* resolveGitHubPublishConfig(updateChannel);
     if (publishConfig) {
       buildConfig.publish = [publishConfig];
     } else if (mockUpdates) {
@@ -3101,6 +3146,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.afterPack = path.join(repoRoot, "scripts/macos-after-pack.ts");
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
+      ...(knightley ? { executableName: "T3 Code Knightley", notarize: false } : {}),
       icon: "icon.icns",
       // Without an asset catalog, macOS 26 and newer draw some sizes of our .icns on a grey tile.
       extraResources: [
@@ -3150,8 +3196,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
-          name: "T3 Code",
-          schemes: ["t3code", "t3code-dev"],
+          name: knightley ? KNIGHTLEY_NAME : "T3 Code",
+          schemes: knightley ? ["t3code-knightley", "t3code-will"] : ["t3code", "t3code-dev"],
         },
         {
           name: "Web site URL",
@@ -3172,7 +3218,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   if (platform === "mac" && target === "dmg") {
     buildConfig.dmg = {
       // Finder caches DMG backgrounds by volume name; give each installer its own.
-      title: `${resolveDesktopProductName(version)} ${version} Installer`,
+      title: `${productName} ${version} Installer`,
       background: `dmg/dmg-background-${updateChannel}.png`,
       window: {
         width: 640,
@@ -3257,6 +3303,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       signExts: [".node", ".dll"],
       // Resource editing sets product icons even when code signing is disabled.
       signAndEditExecutable: true,
+      ...(windowsKnightley && !signed ? { signExecutable: false } : {}),
     };
     if (signed && (yield* HostProcess.Platform) === "win32") {
       winConfig.azureSignOptions = yield* AzureTrustedSigningOptionsConfig;
@@ -4156,6 +4203,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const path = yield* Path.Path;
   const fs = yield* FileSystem.FileSystem;
   const hostPlatform = yield* HostProcess.Platform;
+  const knightley = options.platform !== "linux" && (yield* KNIGHTLEY_BUILD);
+  const wslRuntime = knightley ? undefined : options.wslRuntime;
   if (hostPlatform === "linux" && options.platform === "linux") {
     yield* preflightLinuxDesktopBuild(options.arch);
   }
@@ -4167,7 +4216,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       arch: options.arch,
       bundlesWslRuntime: bundlesWslRuntime({
         platform: options.platform,
-        runtimeArchivePath: options.wslRuntime,
+        runtimeArchivePath: wslRuntime,
       }),
     });
   }
@@ -4405,7 +4454,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   yield* fs.copy(stageResourcesDir, stageProdResourcesDir);
 
   const configuredMacPasskeySigning =
-    options.platform === "mac" && options.signed
+    options.platform === "mac" && options.signed && !knightley
       ? yield* Effect.try({
           try: () => resolveMacPasskeySigningConfiguration(loadRepoEnv({ repoRoot })),
           catch: MacPasskeySigningConfigurationResolutionError.fromCause,
@@ -4463,6 +4512,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       : undefined;
   const stagePackageJson: StagePackageJson = {
     name: "t3code",
+    ...(knightley ? { productName: KNIGHTLEY_NAME } : {}),
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,
@@ -4489,7 +4539,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
             provisioningProfilePath: macPasskeySigning.provisioningProfilePath,
           }
         : undefined,
-      bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime }),
+      bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: wslRuntime }),
       options.arch,
       options.platform === "mac" ? yield* macOfficeUnpackPatterns(repoRoot, stageAppDir) : [],
     ),
@@ -4558,19 +4608,19 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     path.join(stageProdResourcesDir, "cursor-sdk"),
   );
   if (
-    options.wslRuntime !== undefined &&
-    bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime })
+    wslRuntime !== undefined &&
+    bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: wslRuntime })
   ) {
     // Only the file name carries the archive's version.
     const expectedName = `t3-${appVersion}-linux-${options.arch}.tar.gz`;
-    if (path.basename(options.wslRuntime) !== expectedName) {
+    if (path.basename(wslRuntime) !== expectedName) {
       return yield* new WslRuntimeArchiveNameError({
-        archivePath: options.wslRuntime,
+        archivePath: wslRuntime,
         expectedName,
       });
     }
     yield* stageWslRuntimeArchive({
-      sourceArchivePath: options.wslRuntime,
+      sourceArchivePath: wslRuntime,
       archivePath: path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE.from),
       hashPath: path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_HASH_EXTRA_RESOURCE.from),
     });
@@ -4667,11 +4717,11 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   if (options.platform === "win") {
     yield* validateWindowsPackagedPayload({
       stageDistDir,
-      appExecutableName: `${resolveDesktopProductName(appVersion)}.exe`,
+      appExecutableName: `${knightley ? KNIGHTLEY_NAME : resolveDesktopProductName(appVersion)}.exe`,
       targetArch: options.arch,
       expectWslRuntime: bundlesWslRuntime({
         platform: options.platform,
-        runtimeArchivePath: options.wslRuntime,
+        runtimeArchivePath: wslRuntime,
       }),
       verbose: options.verbose,
     });
@@ -4707,6 +4757,12 @@ const buildDesktopArtifact = Effect.fn("buildDesktopArtifact")(function* (
   options: ResolvedBuildOptions,
 ) {
   const repoRoot = yield* RepoRoot;
+  if (options.platform === "mac") {
+    yield* Effect.try({
+      try: () => assertConnectBuildConfig(loadRepoEnv({ repoRoot }), isSecureRelayUrl),
+      catch: (cause) => new DesktopConnectBuildConfigurationError({ cause }),
+    });
+  }
   return yield* withDesktopBuildLock(repoRoot, buildDesktopArtifactUnlocked(options));
 });
 

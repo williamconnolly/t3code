@@ -193,6 +193,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
@@ -399,7 +400,7 @@ import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
-import { ChatHeader } from "./chat/ChatHeader";
+import { ChatHeader, type ChatHeaderHandle } from "./chat/ChatHeader";
 import { useSideChat } from "./chat/useSideChat";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
@@ -625,6 +626,7 @@ const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
   const messages = useMessages();
+  const chatHeaderRef = useRef<ChatHeaderHandle>(null);
   const {
     environmentId,
     threadId,
@@ -3436,6 +3438,22 @@ export default function ChatView(props: ChatViewProps) {
       ...terminalShortcuts,
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
+      "thread.rename": ({ event }) => {
+        if (
+          !isServerThread ||
+          !activeThreadId ||
+          !canOperateThread ||
+          document.querySelector('[role="dialog"]:not([data-closed])')
+        )
+          return false;
+        if (event.repeat) return;
+        if (activeThreadRef && rightPanelMaximized) {
+          flushSync(() => {
+            useRightPanelStore.getState().setMaximized(activeThreadRef, false);
+          });
+        }
+        chatHeaderRef.current?.startRename();
+      },
       "rightPanel.close": ({ event }) => {
         if (!activeRightPanelSurface) return false;
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
@@ -3443,6 +3461,7 @@ export default function ChatView(props: ChatViewProps) {
       "thread.copyReference": ({ event }) => {
         if (!event.repeat) copyActiveThreadReference();
       },
+      "thread.scrollToEnd": () => scrollToEnd(true),
       "thread.previousTurn": ({ event }) =>
         !event.isComposing &&
         event.keyCode !== 229 &&
@@ -4266,6 +4285,7 @@ export default function ChatView(props: ChatViewProps) {
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
             <ChatHeader
+              ref={chatHeaderRef}
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
@@ -4927,6 +4947,10 @@ export default function ChatView(props: ChatViewProps) {
                     contextWindow: contextWindowIsSelectedProviders ? activeContextWindow : null,
                   }}
                   taskList={detailsTaskList}
+
+                  {...(isServerThread && canOperateThread && !activeEnvironmentUnavailable
+                    ? { onSendTaskCaptureRequest: sendAppMessageStable }
+                    : {})}
                 />
 
                 <PullRequestThreadDialogHost

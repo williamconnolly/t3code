@@ -651,6 +651,7 @@ export const WS_METHODS = {
   deviceAction: "device.action",
 
   serverProbe: "server.probe",
+  serverStartLiveVoice: "server.startLiveVoice",
   serverGetConfig: "server.getConfig",
   serverGetNpmRelease: "server.getNpmRelease",
   serverRefreshProviders: "server.refreshProviders",
@@ -846,6 +847,15 @@ const WsServerProbeRpc = Rpc.make(WS_METHODS.serverProbe, {
   success: Schema.Struct({
     serverTime: Schema.optionalKey(IsoDateTime),
   }),
+  error: EnvironmentAuthorizationError,
+});
+
+const WsStartLiveVoiceRpc = Rpc.make(WS_METHODS.serverStartLiveVoice, {
+  payload: Schema.Struct({ sdp: Schema.String.check(Schema.isMaxLength(65536)) }),
+  success: Schema.Union([
+    Schema.Struct({ sdp: Schema.String }),
+    Schema.Struct({ error: Schema.Literals(["key", "openai"]) }),
+  ]),
   error: EnvironmentAuthorizationError,
 });
 
@@ -2831,6 +2841,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsGuestShareCreateRpc,
   WsGuestShareListRpc,
   WsServerProbeRpc,
+  WsStartLiveVoiceRpc,
   WsServerGetConfigRpc,
   WsServerRefreshProvidersRpc,
   WsToolsListRpc,

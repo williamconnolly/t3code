@@ -1,3 +1,4 @@
+import * as ServerSettings from "../serverSettings.ts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { ProjectId } from "@t3tools/contracts/baseSchemas";
@@ -156,6 +157,7 @@ const makeForge = (
         prHarness.projectService,
       );
       const issueServiceLayer = IssueService.layer.pipe(
+        Layer.provide(ServerSettings.layerTest()),
         Layer.provide(
           Layer.mergeAll(
             IssueTrackerBindings.layer.pipe(Layer.provide(SqlitePersistence.layerMemory)),

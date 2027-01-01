@@ -1,3 +1,4 @@
+import { WORKING_THREAD_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 import { canonicalJsonDigest } from "@t3tools/contracts/canonicalDigest";
 import {
   type KeybindingRule,
@@ -61,6 +62,12 @@ type WhenToken =
   | { type: "rparen" };
 
 export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
+  // Working shortcuts are inherited ahead of the defaults saved in keybindings.json.
+  ...WORKING_THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
+    key: `ctrl+${index + 1}`,
+    command,
+    when: "!terminalFocus && !modelPickerOpen && isMac",
+  })),
   { key: "mod+b", command: "sidebar.toggle" },
   { key: "f6", command: "workspace.focusNext" },
   { key: "shift+f6", command: "workspace.focusPrevious" },
@@ -69,6 +76,12 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+f6", command: "workspace.focusPrevious" },
   { key: "mod+[", command: "navigation.back", when: "!terminalFocus" },
   { key: "mod+]", command: "navigation.forward", when: "!terminalFocus" },
+  { key: "ctrl+q", command: "navigation.back", when: "!terminalFocus && (isMac || isWeb)" },
+  {
+    key: "ctrl+shift+q",
+    command: "navigation.forward",
+    when: "!terminalFocus && (isMac || isWeb)",
+  },
   { key: "mod+j", command: "terminal.toggle" },
   { key: "mod+alt+b", command: "rightPanel.toggle" },
   { key: "mod+alt+e", command: "rightPanel.toggleMaximized" },
@@ -139,6 +152,7 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+alt+n", command: "chat.newWithoutProject", when: "!terminalFocus" },
   { key: "mod+f", command: "chat.find", when: "!terminalFocus && !previewFocus" },
   { key: "mod+shift+m", command: "modelPicker.toggle", when: "!terminalFocus" },
+  { key: "meta+ctrl+m", command: "composer.toggleModel", when: "!terminalFocus" },
   { key: "mod+shift+h", command: "composer.host", when: "!terminalFocus" },
   { key: "mod+shift+e", command: "composer.effort", when: "!terminalFocus" },
   {
@@ -159,6 +173,11 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+arrowup", command: "modelPicker.previousProvider", when: "modelPickerOpen" },
   { key: "mod+shift+arrowdown", command: "modelPicker.nextProvider", when: "modelPickerOpen" },
   { key: "mod+o", command: "editor.openFavorite" },
+  {
+    key: "ctrl+o",
+    command: "thread.openNotification",
+    when: "threadNotificationVisible && !terminalFocus && !previewFocus",
+  },
   { key: "mod+shift+[", command: "thread.previous" },
   { key: "mod+shift+]", command: "thread.next" },
   { key: "cmd+shift+[", command: "terminal.previous", when: "terminalFocus && isMac" },
@@ -168,6 +187,21 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
   { key: "mod+shift+c", command: "thread.copyReference", when: "!terminalFocus" },
   { key: "mod+shift+s", command: "thread.settle", when: "!terminalFocus" },
   { key: "mod+shift+p", command: "thread.pin", when: "!terminalFocus" },
+  {
+    key: "mod+arrowdown",
+    command: "thread.scrollToEnd",
+    when: "!(isMac && threadPanelFocus) && !terminalFocus && !previewFocus && (composerFocus || !editableFocus)",
+  },
+  {
+    key: "cmd+arrowup",
+    command: "thread.next",
+    when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+  },
+  {
+    key: "cmd+arrowdown",
+    command: "thread.previous",
+    when: "isMac && threadPanelFocus && !editableFocus && !modelPickerOpen",
+  },
   { key: "mod+z", command: "thread.undo", when: "!terminalFocus && !editableFocus" },
   ...THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({
     key: `mod+${index + 1}`,

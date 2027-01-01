@@ -483,9 +483,17 @@ function ThreadMovedRow(props: {
   const toLabel = useEnvironmentLabel(props.toEnvironmentId);
   const fromMachine = useEnvironmentMachine(fromEnvironmentId);
   const toMachine = useEnvironmentMachine(props.toEnvironmentId);
-  const endpoint = (kind: EnvironmentMachineKind, label: string) => (
+  const endpoint = (
+    environmentId: EnvironmentId | null,
+    kind: EnvironmentMachineKind,
+    label: string,
+  ) => (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      <EnvironmentMachineIcon kind={kind} className="size-3 shrink-0" />
+      <EnvironmentMachineIcon
+        environmentId={environmentId}
+        kind={kind}
+        className="size-3 shrink-0"
+      />
       <span dir="auto" className="truncate font-medium">
         {label}
       </span>
@@ -501,11 +509,13 @@ function ThreadMovedRow(props: {
       label={fromLabel !== null && !showDestination ? gt`Thread moved from` : gt`Thread moved`}
       detail={
         <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
-          {fromLabel === null ? gt`from another machine` : endpoint(fromMachine, fromLabel)}
+          {fromLabel === null
+            ? gt`from another machine`
+            : endpoint(fromEnvironmentId, fromMachine, fromLabel)}
           {showDestination ? (
             <>
               <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
-              {endpoint(toMachine, toLabel)}
+              {endpoint(props.toEnvironmentId, toMachine, toLabel)}
             </>
           ) : null}
         </span>

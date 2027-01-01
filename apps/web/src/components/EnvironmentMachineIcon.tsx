@@ -1,6 +1,13 @@
+import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import type { ProjectIconColor } from "@t3tools/contracts/project";
 import { CloudIcon, LaptopIcon, MonitorIcon, ServerIcon, type LucideProps } from "lucide-react";
+import * as Atom from "effect/reactivity/Atom";
 import type { FunctionComponent, SVGProps } from "react";
+import { cn } from "../lib/utils";
+import { projectIconColorClassName } from "../projectIconColors";
+import { serverEnvironment } from "../state/server";
 import { LinuxIcon } from "./Icons";
 
 function LucideLike(props: SVGProps<SVGSVGElement>) {
@@ -54,10 +61,28 @@ export function environmentMachineIcon(
   return ICON_BY_KIND[kind];
 }
 
+const environmentIconColorAtom = Atom.family((environmentId: EnvironmentId | null) =>
+  Atom.make((get) =>
+    environmentId === null
+      ? null
+      : (get(serverEnvironment.configValueAtom(environmentId))?.settings.environmentIconColor ??
+        null),
+  ),
+);
+
 export function EnvironmentMachineIcon({
   kind,
+  environmentId,
+  iconColor,
+  className,
   ...props
-}: LucideProps & { readonly kind: EnvironmentMachineKind }) {
+}: LucideProps & {
+  readonly kind: EnvironmentMachineKind;
+  readonly environmentId?: EnvironmentId | null | undefined;
+  readonly iconColor?: ProjectIconColor | null;
+}) {
+  const configuredColor = useAtomValue(environmentIconColorAtom(environmentId ?? null));
+  const tint = iconColor === undefined ? configuredColor : iconColor;
   const Icon = ICON_BY_KIND[kind];
-  return <Icon {...props} />;
+  return <Icon {...props} className={cn(className, tint && projectIconColorClassName(tint))} />;
 }

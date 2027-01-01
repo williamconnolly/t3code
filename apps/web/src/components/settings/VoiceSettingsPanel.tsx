@@ -1596,6 +1596,12 @@ export function VoiceSettingsPanel() {
         "speech-correction-word": cleanupEnabled ? undefined : "speech-post-processing",
       }}
     >
+      <SettingsSection id="voice-live" title={gt`GPT-Live`}>
+        <SettingsRow
+          title={gt`Start voice mode`}
+          description={gt`Use the waveform beside the microphone in an existing thread. Audio and agent replies go to OpenAI. API charges apply. Press Escape to stop.`}
+        />
+      </SettingsSection>
       <SettingsSection {...subsection("voice-transcription")}>
         <SettingsRow
           {...setting("voice-transcription-destination")}

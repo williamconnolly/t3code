@@ -49,6 +49,7 @@ export type ThreadToastData = {
   dismissAfterVisibleMs?: number;
   hideCopyButton?: boolean;
   copyText?: string;
+  openThreadNotification?: boolean;
   additionalActions?: ReadonlyArray<{
     id: string;
     props: ComponentPropsWithoutRef<"button">;
@@ -742,6 +743,7 @@ function Toasts({ position }: { position: ToastPosition }) {
                 "data-expanded:data-ending-style:data-[swipe-direction=down]:transform-[translateY(calc(var(--toast-swipe-movement-y)+100%+var(--toast-inset)))]",
               )}
               data-position={position}
+              data-open-thread-notification={toast.data?.openThreadNotification ? "" : undefined}
               key={toast.id}
               onKeyDown={toast.transitionStatus === "ending" ? undefined : consumeToastEscape}
               style={
@@ -780,6 +782,7 @@ function Toasts({ position }: { position: ToastPosition }) {
                 </button>
               </div>
               <Toast.Content
+                data-action-collapsed={hideCollapsedContent ? "" : undefined}
                 className={cn(
                   // overflow-x:clip preserves visible vertical overflow; hidden would force overflow-y:auto
                   // and clip detail panels.

@@ -4,6 +4,8 @@ import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
 import {
+  openSettings,
+  recordSettingsScroll,
   startMainAppLocationTracking,
   useCloseAppModal,
   useNavigateToMainApp,
@@ -35,6 +37,23 @@ async function settled(router: AnyRouter, navigation: Promise<void>) {
 }
 
 describe("main app return location", () => {
+  it("resumes the last settings scope and scroll without replaying a one-time link", async () => {
+    await using screen = await render(<ReturnControls />, { router: "/" });
+    const router = screen.router!;
+    using _tracking = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+    await settled(
+      router,
+      router.navigate({ href: "/settings/appearance?machine=mini&setting=theme" }),
+    );
+    recordSettingsScroll(router, router.state.location.href, 320);
+    await settled(router, router.navigate({ href: THREAD_PATH }));
+    await openSettings(router);
+    await vi.waitFor(() =>
+      expect(router.state.location.href).toBe("/settings/appearance?machine=mini"),
+    );
+    expect(router.state.location.state.settingsResumeScrollTop).toBe(320);
+  });
+
   it("closes Usage without leaving the current document when the app started with history", async () => {
     await using screen = await render(<ReturnControls />, { router: "/" });
     const router = screen.router!;

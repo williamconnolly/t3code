@@ -212,6 +212,7 @@ import {
   useAttachmentUploadStore,
 } from "../../lib/attachmentUploadQueue";
 import { attachmentUploadBlockReason } from "../../lib/attachmentUploadState";
+import { useComposerVoiceMode, useLiveView } from "../../voice-mode/ComposerVoiceMode";
 import { useDictationShortcut } from "../../speech/useDictationShortcut";
 import { useDictationSubmissionShortcut } from "../../speech/useDictationSubmissionShortcut";
 import {
@@ -434,6 +435,7 @@ import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
+import { resolveComposerModelToggle } from "./composerModelToggle";
 
 function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
   const armed = Date.now() <= deadline.current;
@@ -491,6 +493,7 @@ export interface ChatComposerHandle {
   openModelPicker: () => void;
   stepReasoningEffort: (direction: 1 | -1) => void;
   toggleModelPicker: () => void;
+  toggleModel: () => void;
   openControl: (command: KeybindingCommand) => void;
   isModelPickerOpen: () => boolean;
   isVoiceInputActive: () => boolean;
@@ -1519,7 +1522,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const hasMultilinePrompt = prompt.includes("\n") || hasWrappedPrompt;
   // A pending question stays expanded: its card moves into the banner dock,
   // so collapsing would leave the surface empty and squashed beneath it.
+  const liveView = useLiveView();
   const isComposerCollapsedMobile =
+    liveView.phase === "off" &&
     isMobileViewport &&
     keys.length === 0 &&
     !forceExpandedOnMobile &&
@@ -2424,7 +2429,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   };
   const readComposerSnapshotStable = useStableCallback(readComposerSnapshot);
 
-  const dictationDisabled =
+  const voiceDisabled =
     !canOperateThread ||
     environmentUnavailable !== null ||
     projectSelectionRequired ||
@@ -2469,6 +2474,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     selectedProviderStatus.models.some(
       (model) => model.slug === selectedModel && model.supportsAudioInput === true,
     );
+  const dictationDisabled = voiceDisabled || liveView.phase !== "off";
   const speechInput = useEnvironmentSpeechInput({
     acceptsAudio,
     attachAudio: async (wav, addition) => {
@@ -2591,6 +2597,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     sendDisabledReason,
     attachmentBlockReason,
     environmentUnavailable: environmentUnavailable !== null,
+  });
+  // The footer changes its children when a run starts. Keep the session on the composer.
+  const liveVoiceControl = useComposerVoiceMode({
+    offered: routeKind === "server" && typeof composerDraftTarget !== "string" && !hiddenThread,
+    threadRef: routeThreadRef,
+    disabled:
+      voiceDisabled || voiceInputActive || submissionBlocked || activePendingProgress !== null,
+    running: phase === "running" || phase === "connecting" || isSendBusy,
+    modelSelection: selectedModelSelection,
+    runtimeMode,
+    terminalOpen,
+    embedded: backgroundThread,
   });
   const submitAfterPreparingImages = useSubmitAfterPreparingImages(
     attachmentTargetKey,
@@ -4821,6 +4839,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         return true;
       },
       openModelPicker: openModelPickerStable,
+      toggleModel: () => {
+        if (!canOperateThread || pendingUserInputs.length > 0 || isEditingQueuedMessage) return;
+        const selection = resolveComposerModelToggle({
+          provider: selectedProvider,
+          instanceId: selectedInstanceId,
+          model: selectedModel,
+          entries: providerInstanceEntries,
+          getModelDisabledReason,
+        });
+        if (!selection) {
+          toastManager.add({
+            type: "warning",
+            title: gt`Model switch unavailable`,
+            description: gt`The other model is unavailable in this environment or thread.`,
+          });
+          return;
+        }
+        setMultipleModelSelections(null);
+        onProviderModelSelect(selection.instanceId, selection.model);
+        modelPickerOpen.setState(false);
+      },
       stepReasoningEffort: (direction) => {
         if (noProviderAvailable || pendingUserInputs.length > 0 || isEditingQueuedMessage) {
           return;
@@ -5032,6 +5071,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     [
       activeThread,
       activeThreadId,
+      canOperateThread,
+      providerInstanceEntries,
+      getModelDisabledReason,
+      onProviderModelSelect,
       addComposerAttachments,
       stageComposerAttachments,
       fileStagingLimit,
@@ -5707,6 +5750,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onToggleKeepFullHistory={props.onToggleKeepFullHistory}
                   >
                     {speechControls}
+                    {liveVoiceControl}
                     <VoiceInputSetup
                       environmentId={speechInput.transcriptionEnvironmentId}
                       open={speechInput.setup.open}

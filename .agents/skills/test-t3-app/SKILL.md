@@ -49,15 +49,14 @@ Omitting the base directory in a plain clone can target the live database.
 Use `preview_navigate` once per link, then `preview_snapshot` and T3's interaction
 tools in the same tab.
 
-## Verify and retain
+## Verify and clean up
 
 Exercise the affected flow and capture the state that proves it works. Actually
 look at the rendered result and think as a user using the feature—check layout,
 visual hierarchy, alignment, and end-to-end flow—and iterate on anything that
-feels awkward or unfinished until you are satisfied before handing back. Keep
-the server, state, and panel available while the user inspects or iterates.
-An assistant turn ending is not teardown. Stop only processes you started,
-using retained terminal sessions or captured PIDs.
+feels awkward or unfinished until you are satisfied before handing back. After
+capturing evidence, follow the [process lifecycle rules](../../../AGENTS.md#dev-servers-and-test-data)
+to stop your test server and verify its ports are closed before the final reply.
 
 For sharing, follow [Working locally](../../../AGENTS.md#working-locally).
 Keep other credentials out of screenshots, commits, and replies.

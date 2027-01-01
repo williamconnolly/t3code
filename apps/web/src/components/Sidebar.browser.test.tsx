@@ -1,3 +1,4 @@
+import * as LocalApi from "../localApi";
 import appCss from "../index.css?inline";
 import {
   createMemoryHistory,
@@ -34,7 +35,11 @@ import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { makeThreadFixture } from "../test-fixtures";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
+import {
+  __setClientSettingsForTests,
+  getClientSettings,
+  persistClientSettingsPatch,
+} from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { I18nProvider } from "../i18n/I18nProvider";
 import {
@@ -82,7 +87,12 @@ vi.mock(import("../state/server"), async (original) => {
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+1", command: "thread.jump.1" },
     { key: "mod+2", command: "thread.jump.2" },
+    { key: "ctrl+1", command: "thread.jumpWorking.1", when: "isMac" },
+    { key: "ctrl+2", command: "thread.jumpWorking.2", when: "isMac" },
+    { key: "ctrl+7", command: "thread.jumpWorking.3", when: "isMac" },
     { key: "mod+shift+[", command: "thread.previous" },
+    { key: "f8", command: "thread.working.next" },
+    { key: "f9", command: "thread.working.previous" },
   ]);
   return { ...(await original()), primaryServerKeybindingsAtom: Atom.make(keybindings) };
 });
@@ -285,8 +295,8 @@ it("keeps unrelated projects filtered out when a thread outside the filter opens
   await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
 });
 
-// regression: #38623 unsent drafts are listed above threads but mod+1..9 skipped them
 describe("sidebar numbered jumps", () => {
+  // regression: #38623 unsent drafts are listed above threads but mod+1..9 skipped them
   it("numbers the unsent draft at the top before the threads below it", async () => {
     const initial = useComposerDraftStore.getState();
     using stack = new DisposableStack();
@@ -344,6 +354,192 @@ describe("sidebar numbered jumps", () => {
     await vi.waitFor(() =>
       expect(screen.router!.state.location.pathname).toBe(`/draft/${draftId}`),
     );
+  });
+
+  it("pins one expandable Working panel with thread actions, details, and Ctrl shortcuts", async () => {
+    using stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const previousSettings = getClientSettings();
+    using _settings = {
+      [Symbol.dispose]: () => __setClientSettingsForTests(previousSettings),
+    };
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarWorkingShelfEnabled: true });
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const web = { ...project("web"), title: "williamconnolly-t3code" };
+    vi.mocked(useEnvironmentIdentities).mockReturnValue([
+      { environmentId: web.environmentId, label: "This Mac" },
+    ]);
+    stack.defer(() => vi.mocked(useEnvironmentIdentities).mockRestore());
+    const inbox = threadShell(web.id, 0);
+    const working = (index: number, updatedAt: string): EnvironmentThreadShell => ({
+      ...threadShell(web.id, index),
+      createdAt: updatedAt,
+      updatedAt,
+      runtime: {
+        status: "running",
+        activeRunId: null,
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: "Codex",
+        lastError: null,
+        updatedAt,
+        activityStartedAt: updatedAt,
+      },
+    });
+    const older = working(1, "2026-01-01T00:00:00.000Z");
+    const newer = working(2, "2026-01-02T00:00:00.000Z");
+    const overflowThreads = [3, 4, 5, 6].map((index) => working(index, "2025-12-31T00:00:00.000Z"));
+    vi.mocked(useProjects).mockReturnValue([web]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([older, inbox, newer, ...overflowThreads]);
+    const threadRef = scopeThreadRef(web.environmentId, inbox.id);
+    const routeModule = await vi.importActual<typeof import("../hooks/useThreadRouteTarget")>(
+      "../hooks/useThreadRouteTarget",
+    );
+    vi.mocked(useThreadRouteTarget).mockImplementation(routeModule.useThreadRouteTarget);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: null,
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn(),
+      routeDraftId: null,
+      routeThreadRef: threadRef,
+    });
+
+    const show = vi.fn().mockResolvedValue("rename");
+    using _api = vi
+      .spyOn(LocalApi, "readLocalApi")
+      .mockReturnValue({ contextMenu: { show } } as unknown as ReturnType<
+        typeof LocalApi.readLocalApi
+      >);
+    vi.mocked(readEnvironmentScope).mockReturnValue(true);
+    vi.mocked(useEnvironmentScope).mockReturnValue(true);
+    stack.defer(() => vi.mocked(readEnvironmentScope).mockRestore());
+    stack.defer(() => vi.mocked(useEnvironmentScope).mockRestore());
+
+    const root = createRootRoute({
+      component: () => (
+        <SidebarProvider>
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </SidebarProvider>
+      ),
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([
+        createRoute({ getParentRoute: () => root, path: "$environmentId/$threadId" }),
+      ]),
+      history: createMemoryHistory({ initialEntries: [`/${web.environmentId}/${inbox.id}`] }),
+    });
+    await router.load();
+    // Thread navigation reads params from the mounted router.
+    await using screen = await render(<RouterProvider router={router} />, { router: false });
+    const toggle = screen.getByRole("button", { name: /^Working\s*6$/ });
+    if (toggle.element().getAttribute("aria-expanded") !== "true") await toggle.click();
+    const strip = screen.getByRole("group", { name: "Working" });
+    const workingRows = strip.getByRole("button");
+    const elapsedTime = workingRows.nth(0).getByText(/^\d+(?:h \d+m|[ms])$/);
+    const environmentIcon = workingRows.nth(0).getByRole("img", { name: "This Mac" });
+    await expect.element(elapsedTime).toBeVisible();
+    await expect.element(environmentIcon).toBeVisible();
+    await act(() =>
+      persistClientSettingsPatch({ sidebarWorkingPanelDetail: "elapsed" }, async () => {}),
+    );
+    await expect.element(environmentIcon).not.toBeInTheDocument();
+    await expect.element(elapsedTime).toBeVisible();
+    await act(() =>
+      persistClientSettingsPatch({ sidebarWorkingPanelDetail: "environment" }, async () => {}),
+    );
+    await expect.element(elapsedTime).not.toBeInTheDocument();
+    await expect.element(environmentIcon).toBeVisible();
+    const search = screen.getByRole("combobox", { name: "Search threads" });
+    const projects = screen.getByRole("combobox", { name: "Projects" });
+    await expect.element(workingRows.nth(0)).toHaveAccessibleName(/Thread 2/);
+    await expect.element(workingRows.nth(1)).toHaveAccessibleName(/Thread 1/);
+    await expect.element(strip.getByText(web.title, { exact: true })).not.toBeInTheDocument();
+    expect(toggle.element().closest('[data-sidebar="content"]')).toBeNull();
+    expect(workingRows.nth(0).element().closest('[data-sidebar="content"]')).toBeNull();
+    expect(screen.getByRole("button", { name: /^Working\s*6$/ }).all()).toHaveLength(1);
+
+    await userEvent.click(workingRows.nth(0), { button: "right" });
+    await vi.waitFor(() => expect(show.mock.lastCall?.[2]).toBe("mouse"));
+    await expect.element(strip.getByRole("textbox", { name: "Thread title" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await toggle.click();
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect.element(workingRows.nth(0)).not.toBeInTheDocument();
+    await toggle.click();
+    await expect.element(workingRows.nth(0)).toHaveAccessibleName(/Thread 2/);
+
+    await projects.click();
+    await expect.element(screen.getByPlaceholder("Search projects...")).toBeVisible();
+    await expect.element(strip).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(projects).toHaveAttribute("aria-expanded", "false");
+
+    {
+      using _timers = fakeTimers();
+      await userEvent.keyboard("{Meta>}");
+      await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
+      expect(strip.element().querySelector("kbd")).toBeNull();
+      await userEvent.keyboard("{/Meta}{Control>}");
+      expect(strip.element().querySelector("kbd")).toBeNull();
+      await act(() => vi.advanceTimersByTime(THREAD_JUMP_HINT_SHOW_DELAY_MS));
+      await expect.element(workingRows.nth(0).getByText(web.title, { exact: true })).toBeVisible();
+      await expect.element(workingRows.nth(3).getByText(web.title, { exact: true })).toBeVisible();
+      const hints = [...strip.element().querySelectorAll("kbd")];
+      expect(hints.map(({ textContent }) => textContent)).toEqual(["⌃1", "⌃2", "⌃7"]);
+      await userEvent.click(workingRows.nth(0).getByText("Thread 2", { exact: true }), {
+        modifiers: ["Control"],
+      });
+      await userEvent.keyboard("{/Control}");
+      expect(strip.element().querySelector("kbd")).toBeNull();
+      await expect
+        .element(strip.getByText(web.title, { exact: true }).first())
+        .not.toBeInTheDocument();
+      await expect.element(workingRows.nth(0).getByText("Thread 2", { exact: true })).toBeVisible();
+    }
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/${web.environmentId}/${newer.id}`),
+    );
+
+    await workingRows.nth(1).click();
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/${web.environmentId}/${older.id}`),
+    );
+
+    for (const [keys, target] of [
+      ["{Control>}1{/Control}", newer],
+      ["{Control>}2{/Control}", older],
+      ["{Control>}7{/Control}", overflowThreads[0]!],
+      ["{Meta>}1{/Meta}", inbox],
+    ] as const) {
+      await userEvent.keyboard(keys);
+      await vi.waitFor(() =>
+        expect(router.state.location.pathname).toBe(`/${web.environmentId}/${target.id}`),
+      );
+    }
+    const bottom = overflowThreads.at(-1)!;
+    const aboveBottom = overflowThreads.at(-2)!;
+    for (const [keys, target] of [
+      ["{F9}", bottom],
+      ["{F8}", bottom],
+      ["{F9}", aboveBottom],
+      ["{F8}", bottom],
+      ["{Meta>}1{/Meta}", inbox],
+      ["{F8}", newer],
+      ["{F9}", newer],
+      ["{F8}", older],
+    ] as const) {
+      await userEvent.keyboard(keys);
+      await vi.waitFor(() =>
+        expect(router.state.location.pathname, keys).toBe(`/${web.environmentId}/${target.id}`),
+      );
+    }
+    await userEvent.fill(search, "Thread");
+    await expect.element(strip).not.toBeInTheDocument();
+    await expect.element(projects).toBeVisible();
   });
 });
 
@@ -986,7 +1182,8 @@ describe("sidebar rename", () => {
     await userEvent.keyboard("er");
     await expect.element(title).toHaveValue("Newer");
     await userEvent.keyboard("{Escape}");
-    await vi.waitFor(() => expect(row(idle)).toBeNull());
+    await vi.waitFor(() => expect(row(idle)?.dataset.sidebarParent).toBe("shelf:working"));
+    expect(title.query()).toBeNull();
 
     await rename(other);
     await screen.rerender(show(running, { ...other, archivedAt: "2026-01-02T00:00:00.000Z" }));
@@ -1415,7 +1612,11 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarRowLayout: layout });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarRowLayout: layout,
+      sidebarWorkingShelfEnabled: false,
+    });
     const shortProject = project("web");
     const longName = "a-project-name-long-enough-to-crowd-any-line-it-is-placed-on";
     const remoteId = EnvironmentId.make("remote");
@@ -1512,8 +1713,6 @@ describe("sidebar thread card layout", () => {
         </div>
       </SidebarProvider>,
     );
-    const working = screen.getByRole("button", { name: "Working 1" });
-    if (working.element().getAttribute("aria-expanded") !== "true") await userEvent.click(working);
     for (const state of states) {
       await expect.element(screen.getByText(thread(state).title).first()).toBeVisible();
     }

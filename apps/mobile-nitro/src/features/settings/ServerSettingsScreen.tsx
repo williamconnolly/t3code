@@ -953,7 +953,23 @@ export function ServerSettingsScreen() {
         {page === "source-control" ? (
           <>
             {projectSelected ? null : <SourceControlProviderList environments={selectedTargets} />}
-            {projectSelected ? null : <IssueTrackerList environments={selectedTargets} />}
+            {projectSelected ? null : (
+              <>
+                <IssueTrackerList environments={selectedTargets} />
+                <GroupedSection separated>
+                  {switchRow(
+                    "githubIssuesEnabled",
+                    "circle.dashed",
+                    m(msg("GitHub Issues")),
+                    m(
+                      msg(
+                        "Fetch GitHub issues in the Issues list. Pull requests and directly opened issue links are unaffected.",
+                      ),
+                    ),
+                  )}
+                </GroupedSection>
+              </>
+            )}
             {projectSelected ? (
               <ProjectAccountSection
                 targets={targets}

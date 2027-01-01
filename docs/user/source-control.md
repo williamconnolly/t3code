@@ -68,6 +68,7 @@ Watching also ends on merge, close, Stop, settlement, archive, ten consecutive c
 
 Choose **Open issues** in the command palette and **Link to this thread** to track one. Remote writes require `source-control:write`. In **Settings → Source control & issues** connect:
 
+- **GitHub Issues**: Turn off **Settings → Source control & issues → Issue trackers → GitHub Issues** to stop fetching GitHub issues in the Issues list for that environment. GitHub pull requests and explicitly opened issue links remain available. Turn it back on to resume listing.
 - **Linear** with an API key and project teams. New issues default to the first team. Full URLs can reach other issues your account can access.
 - **Jira Cloud** with site, email and [API token](https://id.atlassian.com/manage-profile/security/api-tokens), then bind projects. Service Management comments default to **Internal note**. Choose **Reply to customer** for a public reply.
 

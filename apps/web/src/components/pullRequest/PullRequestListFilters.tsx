@@ -30,6 +30,7 @@ import { type ElementType, useState } from "react";
 
 import { useClientSettings } from "~/hooks/useSettings";
 import { textDirection } from "~/textDirection";
+import { cn } from "~/lib/utils";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
 import { useProjectIconFallbacks } from "~/state/projects";
 import { useDebouncedValue } from "~/state/queries";
@@ -83,6 +84,7 @@ export interface PullRequestFilterOption<Value extends string> {
   readonly value: Value;
   readonly label: string;
   readonly Icon: ElementType<{ className?: string }>;
+  readonly iconClassName?: string | undefined;
   readonly project?: ProjectFilterProject;
   readonly unavailable?: string | undefined;
 }
@@ -95,7 +97,7 @@ export function PullRequestFilterOptionIcon<Value extends string>({
   return option.project ? (
     <ProjectFilterIcon project={option.project} />
   ) : (
-    <option.Icon aria-hidden className="size-3.5" />
+    <option.Icon aria-hidden className={cn("size-3.5", option.iconClassName)} />
   );
 }
 

@@ -385,7 +385,8 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
       | "promptSuggestionsEnabled"
       | "enableAgentBrowserAccess"
       | "newWorktreesStartFromOrigin"
-      | "fastWorktreeCheckout",
+      | "fastWorktreeCheckout"
+      | "githubIssuesEnabled",
   ) => ({
     ...settingSwitch(displayTargets, (settings) => settings[key], managed(key), m),
     disabled: disabledFor(key),
@@ -695,7 +696,21 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                 {projectSelected ? null : (
                   <SourceControlProviderList environments={selectedTargets} />
                 )}
-                {projectSelected ? null : <IssueTrackerList environments={selectedTargets} />}
+                {projectSelected ? null : (
+                  <>
+                    <IssueTrackerList environments={selectedTargets} />
+                    <SettingsSection separated>
+                      <ScopedSwitchRow
+                        icon="circle.dashed"
+                        label={gt`GitHub Issues`}
+                        description={gt`Fetch GitHub issues in the Issues list. Pull requests and directly opened issue links are unaffected.`}
+                        state={switchState("githubIssuesEnabled")}
+                        saving={false}
+                        onChange={(value) => write({ githubIssuesEnabled: value })}
+                      />
+                    </SettingsSection>
+                  </>
+                )}
                 {projectSelected ? (
                   <ProjectAccountSection
                     targets={targets}
