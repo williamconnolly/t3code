@@ -2030,7 +2030,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
           ]
         : []),
       ...(canShareWithGuest
-        ? [{ id: "share-guest", title: gt`Share with guest`, image: "person.badge.plus" }]
+        ? [{ id: "share-guest", title: gt`Share with guests`, image: "person.badge.plus" }]
         : []),
     ];
     const copyActions: MenuAction[] = [
@@ -3063,6 +3063,7 @@ export function threadRowItemNode(
         <View className="min-w-0 flex-row items-center gap-1">
           {content.environmentMachine ? (
             <EnvironmentMachineSymbol
+              environmentId={content.environmentId}
               kind={content.environmentMachine}
               size={metrics.machineIconSize}
               tintColorClassName={tone.icon}

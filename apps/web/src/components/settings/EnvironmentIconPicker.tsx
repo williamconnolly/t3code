@@ -2,6 +2,7 @@ import {
   ENVIRONMENT_MACHINE_KIND_LABELS,
   environmentIconLock,
 } from "@t3tools/client-runtime/environment-identity";
+import { PROJECT_ICON_COLORS } from "../../projectIconColors";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
@@ -29,7 +30,7 @@ export function EnvironmentIconMenu({
   serverConfig,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly serverConfig: Pick<ServerConfig, "environment"> | null;
+  readonly serverConfig: Pick<ServerConfig, "environment" | "settings"> | null;
 }) {
   const gt = useGT();
   const resolve = useMessages();
@@ -41,11 +42,13 @@ export function EnvironmentIconMenu({
   );
   const detected = serverConfig?.environment.platform.machine ?? "server";
   const resolved = resolveEnvironmentMachineKind(serverConfig);
+  const color = serverConfig?.settings?.environmentIconColor ?? null;
+  const supportsColor = serverConfig?.environment.capabilities.environmentIconColor === true;
 
   return (
     <MenuSub>
       <MenuSubTrigger>
-        <EnvironmentMachineIcon kind={resolved} />
+        <EnvironmentMachineIcon kind={resolved} iconColor={color} />
         <T>Icon</T>
       </MenuSubTrigger>
       <MenuSubPopup>
@@ -67,7 +70,11 @@ export function EnvironmentIconMenu({
           {ENVIRONMENT_MACHINE_KINDS.map((kind) => (
             <MenuRadioItem key={kind} value={kind} disabled={lock !== null}>
               <span className="flex min-w-0 items-center gap-2">
-                <EnvironmentMachineIcon kind={kind} className="size-3.5 shrink-0" />
+                <EnvironmentMachineIcon
+                  kind={kind}
+                  iconColor={color}
+                  className="size-3.5 shrink-0"
+                />
                 <span className="min-w-0 flex-1 truncate">
                   {resolve(ENVIRONMENT_MACHINE_KIND_LABELS[kind])}
                 </span>
@@ -82,6 +89,40 @@ export function EnvironmentIconMenu({
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>
+        {supportsColor ? (
+          <>
+            <MenuSeparator />
+            <MenuSub>
+              <MenuSubTrigger disabled={lock !== null}>
+                <EnvironmentMachineIcon kind={resolved} iconColor={color} />
+                <T>Color</T>
+              </MenuSubTrigger>
+              <MenuSubPopup>
+                <MenuRadioGroup
+                  value={color ?? "default"}
+                  onValueChange={(value) => {
+                    if (lock !== null) return;
+                    const option = PROJECT_ICON_COLORS.find((entry) => entry.value === value);
+                    if (value === "default" || option) {
+                      updateSettings({ environmentIconColor: option?.value ?? null });
+                    }
+                  }}
+                >
+                  <MenuRadioItem value="default">
+                    <EnvironmentMachineIcon kind={resolved} />
+                    {gt`Use default`}
+                  </MenuRadioItem>
+                  {PROJECT_ICON_COLORS.map((option) => (
+                    <MenuRadioItem key={option.value} value={option.value}>
+                      <EnvironmentMachineIcon kind={resolved} iconColor={option.value} />
+                      {resolve(option.label)}
+                    </MenuRadioItem>
+                  ))}
+                </MenuRadioGroup>
+              </MenuSubPopup>
+            </MenuSub>
+          </>
+        ) : null}
       </MenuSubPopup>
     </MenuSub>
   );

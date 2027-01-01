@@ -141,6 +141,7 @@ import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
+import { makeLiveVoice } from "./liveVoice.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import { CanRememberProjectApproval } from "./orchestration-v2/CommandPolicy.ts";
@@ -1298,6 +1299,7 @@ const SERVER_CONFIG_WS_RPC_TAGS = [
   WS_METHODS.serverUpsertKeybinding,
   WS_METHODS.serverRemoveKeybinding,
   WS_METHODS.serverRefreshProviders,
+  WS_METHODS.serverStartLiveVoice,
 ] as const;
 export const ServerConfigWsRpcGroup = pickServerWsRpcGroup(SERVER_CONFIG_WS_RPC_TAGS);
 
@@ -2511,7 +2513,9 @@ export const layerServerConfigWsRpc = (options: {
         };
       });
 
+      const startLiveVoice = yield* makeLiveVoice;
       return ServerConfigWsRpcGroup.of({
+        [WS_METHODS.serverStartLiveVoice]: ({ sdp }) => startLiveVoice(sdp),
         [WS_METHODS.serverGetConfig]: (_input) =>
           loadServerConfig({
             usageLimitsCommand: false,

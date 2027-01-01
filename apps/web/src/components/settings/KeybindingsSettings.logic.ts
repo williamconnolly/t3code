@@ -568,6 +568,10 @@ export function buildKeybindingCommandOptions(
 }
 
 const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
+  "composer.toggleModel": msg("Composer: Toggle Sol / Opus"),
+  "thread.scrollToEnd": msg("Thread: Scroll to End"),
+  "thread.markUnread": msg("Thread: Mark Unread"),
+  "thread.rename": msg("Thread: Rename"),
   "workspace.focusNext": msg("Focus Next Workspace Area"),
   "workspace.focusPrevious": msg("Focus Previous Workspace Area"),
   "composer.sendAlternate": msg("Composer: Opposite Queue or Steer Action"),
@@ -575,12 +579,15 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "composer.sendAndNewThread": msg("Composer: Send and Start New Thread"),
   "composer.sendAndNextThread": msg("Composer: Send and Go to Next Thread"),
   "composer.dictation": msg("Composer: Start or Finish Dictation"),
+  "composer.voiceMode": msg("Composer: Start or End Voice Mode"),
   "thread.steerQueuedMessage": msg("Queue: Send First Queued Message"),
   "thread.editQueuedMessage": msg("Queue: Edit Last Queued Message"),
   "thread.copyReference": msg("Copy Link: Right Panel or Thread"),
   "thread.recent.next": msg("Recent Threads: Next"),
   "thread.recent.previous": msg("Recent Threads: Previous"),
   "sidebar.toggle": msg("Sidebar: Toggle"),
+  "thread.focusSearch": msg("Focus thread search"),
+  "thread.openNotification": msg("Open thread"),
   "navigation.back": msg("Navigation: Back"),
   "navigation.forward": msg("Navigation: Forward"),
   "terminal.toggle": msg("Terminal: Toggle"),
@@ -634,6 +641,8 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "thread.previousTurn": msg("Thread: Previous Turn"),
   "thread.nextTurn": msg("Thread: Next Turn"),
   "thread.toggleRead": msg("Thread: Toggle Read/Unread"),
+  "thread.working.previous": msg("Thread: Previous in Working"),
+  "thread.working.next": msg("Thread: Next in Working"),
   "thread.settle": msg("Thread: Settle"),
   "thread.pin": msg("Thread: Pin"),
   "thread.popout": msg("Thread: Pop Out into Window"),
@@ -674,6 +683,9 @@ export function commandLabel(
   const raw = String(command);
   if (raw.startsWith("thread.jump.")) {
     return resolve(msg`Thread: Jump: ${{ n: raw.slice("thread.jump.".length) }}`);
+  }
+  if (raw.startsWith("thread.jumpWorking.")) {
+    return resolve(msg`Thread: Jump to Working: ${{ n: raw.slice("thread.jumpWorking.".length) }}`);
   }
   if (raw.startsWith("modelPicker.jump.")) {
     return resolve(msg`Model Picker: Jump: ${{ n: raw.slice("modelPicker.jump.".length) }}`);

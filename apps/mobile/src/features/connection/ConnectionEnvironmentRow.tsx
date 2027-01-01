@@ -131,6 +131,7 @@ export function ConnectionEnvironmentRow(props: {
               size={8}
             />
             <EnvironmentMachineSymbol
+              environmentId={props.environment.environmentId}
               kind={resolveEnvironmentMachineKind(serverConfig)}
               size={14}
               tintColorClassName="accent-foreground-muted"

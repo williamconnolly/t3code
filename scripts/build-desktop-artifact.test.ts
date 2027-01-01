@@ -367,6 +367,140 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  it.effect("prefers an explicit HTTPS update feed for a release build", () =>
+    Effect.gen(function* () {
+      const release = yield* createBuildConfig(
+        "mac",
+        "dmg",
+        "0.1.14",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      assert.deepStrictEqual(release.publish, [
+        {
+          provider: "generic",
+          url: "https://willc.sh/releases/t3code-williamconnolly/updates/",
+        },
+      ]);
+    }).pipe(
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromEnv({
+            env: {
+              GITHUB_REPOSITORY: "pingdotgg/t3code",
+              T3CODE_DESKTOP_UPDATE_FEED_URL:
+                "https://willc.sh/releases/t3code-williamconnolly/updates/",
+            },
+          }),
+        ),
+      ),
+    ),
+  );
+
+  it.effect("keeps the Knightley bundle name distinct from its display name", () =>
+    Effect.gen(function* () {
+      const release = yield* createBuildConfig(
+        "mac",
+        "dmg",
+        "0.2.0",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      assert.equal(release.appId, "dev.willconnolly.t3code");
+      assert.equal(release.productName, "T3 Code Knightley");
+      assert.equal(release.artifactName, "t3code-knightley-${version}-${arch}.${ext}");
+      assert.propertyVal(release.mac, "executableName", "T3 Code Knightley");
+    }).pipe(
+      Effect.provide(
+        ConfigProvider.layer(ConfigProvider.fromEnv({ env: { T3CODE_DESKTOP_KNIGHTLEY: "true" } })),
+      ),
+    ),
+  );
+
+  it.effect("packages Knightley for native Windows without an update feed or WSL runtime", () =>
+    Effect.gen(function* () {
+      const release = yield* createBuildConfig(
+        "win",
+        "zip",
+        "0.2.4",
+        false,
+        false,
+        undefined,
+        undefined,
+        true,
+        "x64",
+      );
+      assert.equal(release.appId, "dev.willconnolly.t3code");
+      assert.equal(release.productName, "T3 Code Knightley");
+      assert.equal(release.artifactName, "t3code-knightley-${version}-win-${arch}.${ext}");
+      assert.isNull(release.publish);
+      assert.propertyVal(release.win, "signExecutable", false);
+      assert.notInclude(JSON.stringify(release.extraResources), "wsl-runtime");
+    }).pipe(
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromEnv({
+            env: {
+              T3CODE_DESKTOP_KNIGHTLEY: "true",
+              T3CODE_DESKTOP_UPDATE_FEED_URL: "https://willc.sh/releases/t3code-knightley/updates/",
+            },
+          }),
+        ),
+      ),
+    ),
+  );
+
+  it.effect("unpacks web fonts and device models for macOS differential updates", () =>
+    Effect.gen(function* () {
+      for (const [platform, target] of [
+        ["mac", "zip"],
+        ["linux", "AppImage"],
+        ["win", "nsis"],
+      ] as const) {
+        const config = yield* createBuildConfig(
+          platform,
+          target,
+          "1.2.3",
+          false,
+          false,
+          undefined,
+          undefined,
+        );
+        const unpacked = (file: string) =>
+          (config.asarUnpack as string[]).some((glob) => NodePath.matchesGlob(file, glob));
+        for (const ext of ["otf", "ttf", "woff", "woff2", "glb"]) {
+          assert.equal(
+            unpacked(`apps/server/dist/client/assets/example.${ext}`),
+            platform === "mac",
+          );
+        }
+        assert.isFalse(unpacked("apps/server/dist/client/assets/parser.wasm"));
+        assert.isFalse(unpacked("apps/server/dist/client/assets/main.js"));
+        assert.isFalse(unpacked("node_modules/example/font.ttf"));
+      }
+    }),
+  );
+
+  it.effect("names the Electron window class in the Linux desktop entry", () =>
+    Effect.gen(function* () {
+      const linux = yield* createBuildConfig(
+        "linux",
+        "AppImage",
+        "0.0.33",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+
+      assert.nestedPropertyVal(linux, "linux.desktop.entry.StartupWMClass", "com.t3tools.T3Code");
+    }),
+  );
+
   it.effect("packages every platform with Node inspector flags off and run-as-Node left on", () =>
     Effect.gen(function* () {
       const fuses = (platform: "mac" | "linux" | "win", target: string, signed: boolean) =>

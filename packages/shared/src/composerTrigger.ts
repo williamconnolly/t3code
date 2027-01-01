@@ -1,3 +1,4 @@
+import { collectAssistantCitations } from "./assistantCitations.ts";
 import { parseMarkdownFileLink, SCRIPT_PUNCTUATION } from "./markdownLinks.ts";
 import { trimMessageText } from "./model.ts";
 
@@ -265,6 +266,15 @@ export function isForkComposerCommand(text: string): boolean {
  * model. After `/side` it stays in the prompt, where it may name a path such as a `/btw` route.
  */
 export function parseSideChatCommand(text: string): { prompt: string } | null {
-  const match = /^\/(?:side|btw(?:[^\S\n]+\/btw)*)(?=\s|$)[^\S\n]*([\s\S]*)$/i.exec(text.trim());
-  return match ? { prompt: trimMessageText(match[1] ?? "") } : null;
+  const match = /^\/(?:side|btw(?:[^\S\n]+\/btw(?=\s|\[|$))*)([\s\S]*)$/i.exec(text.trim());
+  if (!match) return null;
+
+  const rest = match[1] ?? "";
+  if (rest === "" || /^\s/.test(rest)) {
+    return { prompt: trimMessageText(rest.replace(/^[^\S\n]*/, "")) };
+  }
+  // Typing before a citation chip can leave its serialized link adjacent to the command.
+  return rest.startsWith("[") && collectAssistantCitations(rest)[0]?.start === 0
+    ? { prompt: rest }
+    : null;
 }

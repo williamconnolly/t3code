@@ -7,8 +7,12 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { threadErrorText } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ThreadGuestShare } from "@t3tools/contracts/guestShare";
-import { msg, T, useGT, useMessages } from "gt-react-native";
+import {
+  GUEST_SHARE_TTL_DAYS,
+  guestShareDurationDays,
+  type ThreadGuestShare,
+} from "@t3tools/contracts/guestShare";
+import { msg, useGT, plural, part, useMessages } from "gt-react-native";
 import * as DateTime from "effect/DateTime";
 import { useMemo, useState } from "react";
 import { Platform, ScrollView, Share, View } from "react-native";
@@ -29,7 +33,7 @@ import { environmentThreadDetails } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useThreadGuestShare } from "./ThreadGuestShareBar";
 
-const TITLE = msg("Share with guest");
+const TITLE = msg("Share with guests");
 const COPY_FEEDBACK_DURATION_MS = 1200;
 const PENDING_MESSAGES_NOTICE = msg(
   "Send or dismiss pending guest messages in the thread before creating a new link.",
@@ -90,7 +94,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
       return;
     }
     setState({ status: "creating" });
-    const result = await createGuestShare({ environmentId, input: { threadId } });
+    const result = await createGuestShare({ environmentId, input: { threadId, reusable: true } });
     if (result._tag === "Success") {
       setState({ status: "created", url: result.value.url, share: result.value.share });
       return;
@@ -153,7 +157,9 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               </Text>
             </View>
             <Text className="px-1 text-xs text-foreground-muted">
-              <T>Send it to one person. It works once and expires in 24 hours.</T>
+              {createdLink.share.reusable
+                ? gt`Guests can watch live for ${plural(guestShareDurationDays(createdLink.share), { one: part`${{ days: guestShareDurationDays(createdLink.share) }} day`, other: part`${{ days: guestShareDurationDays(createdLink.share) }} days` })} and suggest messages for you to approve.`
+                : gt`This host created a single-use link that lets the guest propose messages.`}
             </Text>
           </View>
           <View className="flex-row gap-3">
@@ -187,10 +193,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               />
             </View>
             <Text className="min-w-0 flex-1 text-sm leading-normal text-foreground-secondary">
-              <T>
-                The guest sees the thread as you do, including command output and the agent's
-                reasoning. Each message they send waits for you.
-              </T>
+              {gt`Guests can watch live for ${plural(GUEST_SHARE_TTL_DAYS, { one: part`${{ days: GUEST_SHARE_TTL_DAYS }} day`, other: part`${{ days: GUEST_SHARE_TTL_DAYS }} days` })} and suggest messages for you to approve.`}
             </Text>
           </View>
           <View className="gap-1.5">
@@ -208,11 +211,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
                   ? gt`${{ name: activeShare.guestName }} is a guest. A new link ends their access.`
                   : gt`A guest link is active. A new link ends the current one.`}
               </Text>
-            ) : (
-              <Text className="text-sm text-foreground">
-                <T>The link works once and expires in 24 hours.</T>
-              </Text>
-            )}
+            ) : null}
             {hasPendingMessages ? (
               <Text className="text-sm text-foreground-muted">{m(PENDING_MESSAGES_NOTICE)}</Text>
             ) : null}

@@ -82,6 +82,7 @@ import { useThreadSelectionStore } from "../../threadSelectionStore";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { vcsEnvironment, vcsBranchRevalidation } from "../../state/vcs";
 import { useEnvironmentQuery } from "../../state/query";
+import { localEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { threadEnvironment } from "../../state/threads";
 import {
   readEnvironmentScope,
@@ -317,6 +318,13 @@ export function SidebarProviderStack(props: {
   );
 }
 
+function useMachineLabelColorClass(environmentId: SidebarThreadSummary["environmentId"]) {
+  const localEnvironmentId = useAtomValue(localEnvironmentIdAtom);
+  return environmentId === localEnvironmentId
+    ? "text-sidebar-local-machine-label"
+    : "text-sidebar-remote-machine-label";
+}
+
 function SidebarThreadTooltip({
   thread,
   project,
@@ -351,6 +359,7 @@ function SidebarThreadTooltip({
   terminalStatus: TerminalStatusIndicator | null;
   terminalProcessCount: number;
 }) {
+  const machineLabelColorClass = useMachineLabelColorClass(thread.environmentId);
   const driverKind = providerEntry?.driverKind ?? null;
   const worktreePath = thread.worktreePath?.trim();
   const previousProviderNames = thread.providerInstanceHistory
@@ -394,10 +403,11 @@ function SidebarThreadTooltip({
           </div>
         ) : null}
         {environmentLabel ? (
-          <div className="flex min-w-0 items-center gap-2">
+          <div className={cn("flex min-w-0 items-center gap-2", machineLabelColorClass)}>
             <EnvironmentMachineIcon
+              environmentId={thread.environmentId}
               kind={environmentMachine}
-              className="size-3 shrink-0 stroke-muted-foreground"
+              className="size-3 shrink-0"
             />
             <div
               className="min-w-0 truncate text-foreground/75"
@@ -916,7 +926,10 @@ type SidebarThreadRowProps = {
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
-  variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
+  variant: "card" | "slim" | "folder" | "folder-multiline" | "outline" | "working";
+  workingDetail?: "both" | "elapsed" | "environment" | undefined;
+  showWorkingProject?: boolean | undefined;
+
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
@@ -1079,6 +1092,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   } = props;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
+  const machineLabelColorClass = useMachineLabelColorClass(thread.environmentId);
   const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const canTriageThread = !useEnvironmentScopeDenied(
     thread.environmentId,
@@ -1220,6 +1234,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const handleDismissWoke = wokeAt === null ? null : () => onAcknowledgeWoke(threadRef, wokeAt);
   const handleContextMenu = (event: ReactMouseEvent) => {
     event.preventDefault();
+    if (props.showWorkingProject && event.ctrlKey && event.button === 0) {
+      onThreadActivate(threadRef);
+      return;
+    }
     onContextMenu(threadRef, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event));
   };
   const handleKeyDown = (event: ReactKeyboardEvent) => {
@@ -1609,8 +1627,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const environmentIcon = (
     <EnvironmentMachineIcon
       aria-hidden
+      environmentId={thread.environmentId}
       kind={props.environmentMachine}
-      className="size-3.5 shrink-0 text-icon-muted"
+      className="size-3.5 shrink-0"
     />
   );
   // Components are created here rather than in itemNode, where the compiler cannot cache them:
@@ -1634,7 +1653,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           <span
             role="img"
             aria-label={props.environmentLabel}
-            className="inline-flex shrink-0 items-center"
+            className={cn("inline-flex shrink-0 items-center", machineLabelColorClass)}
           />
         }
         side="top"
@@ -1736,7 +1755,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ) : (
           <span
             className={cn(
-              "flex items-center gap-1.5 text-secondary-label text-xs",
+              "flex items-center gap-1.5 text-xs",
+              machineLabelColorClass,
               sidebarRowItemFlexClassName(token, titleStretches),
             )}
           >
@@ -1941,6 +1961,55 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     reservesWrappedTitle: titleWraps && !titleGrows,
   })}rem`;
   const shows = (id: SidebarRowItemId) => !props.layout.hidden.some((token) => token.id === id);
+
+  if (variant === "working") {
+    return (
+      <li data-thread-item={threadKey} {...sortableRootProps} {...(fileDropHandlers ?? {})}>
+        <div
+          ref={rowRef}
+          role="button"
+          tabIndex={0}
+          data-sidebar-row={threadKey}
+          data-sidebar-parent={props.navigationParent}
+          aria-label={accessibility.label}
+          aria-current={accessibility.current}
+          className={cn(rowSurfaceClassName, "flex h-7 items-center gap-2 px-2.5")}
+          onClick={handleClick}
+          onKeyDown={handleKeyDown}
+          onContextMenu={handleContextMenu}
+          onPointerDown={intentPrefetch.onPointerDown}
+          onPointerEnter={intentPrefetch.onPointerEnter}
+          onPointerLeave={intentPrefetch.onPointerLeave}
+        >
+          {projectFavicon}
+          {props.showWorkingProject && props.projectDisplayName ? (
+            <span className="max-w-[38%] shrink-0 truncate text-sidebar-muted-foreground">
+              {props.projectDisplayName}
+            </span>
+          ) : null}
+          {title}
+          {subagentsBadge}
+          {jumpHintLabel ? (
+            <Kbd className="ml-auto shrink-0" aria-hidden>
+              {jumpHintLabel}
+            </Kbd>
+          ) : (
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs">
+              {props.workingDetail === "environment" ? null : (
+                <span className="text-info-foreground">
+                  <WorkingDuration
+                    environmentId={thread.environmentId}
+                    startedAt={resolveWorkingStartedAt(thread)}
+                  />
+                </span>
+              )}
+              {props.workingDetail === "elapsed" ? null : (compactEnvironment ?? environmentIcon)}
+            </span>
+          )}
+        </div>
+      </li>
+    );
+  }
 
   if (variant !== "card") {
     const outline = variant === "outline";

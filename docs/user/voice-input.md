@@ -19,3 +19,13 @@ Enable **Raw audio** for compatible models. Recordings can upload as soon as att
 ## Troubleshooting
 
 Under **Settings → Voice → Advanced**, use **Test microphone** for local playback, check microphone priority and choose **Models → Use model** after downloading. Add unusual terms to your dictionary. To hide the microphone turn off both transcription and raw audio, or disable **Enable dictation** on mobile.
+
+## GPT-Live conversations
+
+On desktop and web, open an existing thread and select the waveform beside the microphone or **Start voice mode** in the command palette. You can assign a shortcut in **Settings → Keybindings**. The microphone button still starts ordinary dictation.
+
+GPT-Live uses the microphone selected in **Settings → Voice**. It streams audio to OpenAI over WebRTC and sends delegated requests as text to the thread’s selected agent. The agent’s reply goes back to OpenAI for a spoken summary. API charges apply, including while you wait for the agent. No screen or camera feed is sent.
+
+You can interrupt speech by talking. Wait for a running task to finish before asking the agent to do another one. Answer pending questions and approvals on screen. **Esc**, **End voice mode**, switching threads, or the 10-minute limit ends the session. Ending voice mode leaves an already submitted task running.
+
+The thread server needs an OpenAI project key with Live access. Use the OpenAI credential in **Settings → Voice** or, if unset, place the key in a private file at `~/.config/t3code/openai-live-key` on the server with permissions `0600`. The connection needs permission to manage providers and operate the thread. Use HTTPS or localhost for microphone access.

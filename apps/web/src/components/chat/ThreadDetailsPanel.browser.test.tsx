@@ -1,9 +1,17 @@
 import "~/index.css";
 
+import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 import { RegistryContext } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { AuthSourceControlWriteScope, type AuthSessionState } from "@t3tools/contracts/auth";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import {
+  EnvironmentId,
+  NodeId,
+  PlanId,
+  ProjectId,
+  RunId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { VcsRef } from "@t3tools/contracts/git";
 import { ThreadIssueLink } from "@t3tools/contracts/issue";
@@ -415,6 +423,38 @@ function Panel({
     </RegistryContext.Provider>
   );
 }
+
+it("sends only the selected task as quoted to-do content and blocks repeat capture", async () => {
+  const pending = Promise.withResolvers<void>();
+  const send = vi.fn((_prompt: string) => pending.promise);
+  const text = 'Review "release" notes';
+  await using screen = await render(
+    <ThreadDetailsTasks
+      compact={false}
+      onSendCaptureRequest={send}
+      plan={{
+        id: PlanId.make("plan"),
+        threadId: threadRef.threadId,
+        runId: RunId.make("run"),
+        nodeId: NodeId.make("node"),
+        kind: "todo_list",
+        status: "active",
+        steps: [
+          { id: "1", text: "Other task", status: "running" },
+          { id: "2", text, status: "pending" },
+        ],
+      }}
+    />,
+  );
+  await screen.getByRole("button", { name: /Expand tasks/ }).click();
+  const save = screen.getByRole("button", { name: "Save as to-do: " + text });
+  await save.click();
+  await expect.element(save).toBeDisabled();
+  expect(send).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(JSON.stringify(text)));
+  expect(send.mock.calls[0]?.[0]).not.toContain("Other task");
+  pending.resolve();
+  await expect.element(save).toBeEnabled();
+});
 
 it("updates the draft base branch instead of checking out a previous worktree when forceNewWorktree is set", async () => {
   const worktreePath = "/work/repo/.t3/worktrees/prev";

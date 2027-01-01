@@ -59,6 +59,70 @@ Configure `t3` on npm with GitHub Actions Trusted Publishing for `.github/workfl
 - **Variables:** `APPLE_TEAM_ID`, optional `CLERK_PASSKEY_RP_DOMAINS`.
 - The packager only enables passkey entitlements (`keychain-access-groups`, `com.apple.developer.web-browser.public-key-credential`) present in the provisioning profile; regenerate and re-upload `MACOS_PROVISIONING_PROFILE` after Apple approves managed capabilities. Complete Clerk AASA setup per [Connect setup](./02_connect-setup.md#desktop-passkeys).
 
+### Knightley releases (Apple Silicon and Windows x64)
+
+#### Local builds and installs
+
+When asked to consolidate branches for a Knightley build, refresh the fork's
+`origin/main` and check the changes each branch would add. A branch can still
+appear unmerged after its changes were squash-merged. Integrate the branches
+that add reviewed, ready work, in dependency order, and leave archived branches
+and standalone preview or publishing workflows out of the consolidation. Return
+the canonical checkout to `main` before building and verify it matches the fork.
+
+Use the queued installer documented in `~/projects/dotfiles/apps/t3code/README.md`.
+Run `t3-build` to package the canonical checkout and queue it on the current Mac.
+To reuse a build on another Mac, transfer the complete signed app bundle and run
+`t3-install "/path/to/T3 Code Knightley.app" --sha256 DIGEST` on that Mac, using
+the source bundle's `Contents/Resources/app.asar` SHA-256 as the digest.
+
+After the installer reports **Queued**, quit Knightley normally. Wait for
+**Installed Knightley** in the printed log, then reopen it from `/Applications`.
+The installer restores the prior bundle if verification fails and removes it
+after a successful swap. Keep local builds off the published release feed.
+
+#### Published releases
+
+Queue the fork branch and full commit SHA with the Mac mini's release agent.
+Each release builds an Apple Silicon DMG and updater ZIP and a native Windows
+x64 ZIP from that commit under the same version. The agent requires all three
+assets before publishing the GitHub release.
+
+The macOS packager uses the Knightley bundle identity and its stable feed:
+
+```sh
+T3CODE_DESKTOP_KNIGHTLEY=true \
+T3CODE_DESKTOP_UPDATE_FEED_URL=https://willc.sh/releases/t3code-knightley/updates/ \
+vp run dist:desktop:artifact --platform mac --arch arm64 --target dmg --build-version VERSION --signed
+```
+
+Sign both the bundled app and the outer DMG with the same Developer ID as the
+preceding Knightley release. Verify the DMG signature before submitting it for
+notarization. Staple the accepted DMG, then staple the app from inside it and
+archive it as the update ZIP.
+
+The Mac mini cross-compiles the Windows resource monitor with `cargo-xwin`
+and the `x86_64-pc-windows-msvc` Rust target. It packages the desktop and
+server bundles already built for the same version:
+
+```sh
+cargo xwin build --locked --release --manifest-path native/resource-monitor/Cargo.toml \
+  --target x86_64-pc-windows-msvc
+T3CODE_DESKTOP_KNIGHTLEY=true T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR=true \
+vp run dist:desktop:artifact --platform win --arch x64 --target zip --skip-build \
+  --build-version VERSION
+```
+
+Publish all three assets and their SHA-256 sidecars to the same
+`knightley-vVERSION` GitHub release and verify the public downloads. On Windows,
+extract `t3code-knightley-VERSION-win-x64.zip` and launch `T3 Code Knightley.exe`.
+The ZIP is unsigned, uses the native Windows backend, and is updated by
+downloading a fresh ZIP.
+
+Update the `t3code-knightley` cask with the DMG's final SHA-256. Publish
+`updates/latest-mac.yml` last, using the macOS updater ZIP's verified size and
+base64 SHA-512.
+
 ### Azure Trusted Signing (Windows)
 
 Set secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_TRUSTED_SIGNING_ACCOUNT_NAME`, `AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME`, and `AZURE_TRUSTED_SIGNING_PUBLISHER_NAME` with an Entra service principal granted Trusted Signing permissions.

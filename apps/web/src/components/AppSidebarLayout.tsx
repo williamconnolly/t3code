@@ -10,7 +10,11 @@ import {
 } from "react";
 import { useLocation, useMatches, useRouter, type AnyRouter } from "@tanstack/react-router";
 
-import { moveWorkspaceFocus, workspaceAreaProps } from "../lib/workspaceFocus";
+import {
+  moveWorkspaceFocus,
+  requestWorkspaceFocus,
+  workspaceAreaProps,
+} from "../lib/workspaceFocus";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { isElectron } from "../env";
 import {
@@ -47,7 +51,7 @@ import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
-import { isAppModalPage } from "./sidebar/mainAppLocation";
+import { isAppModalPage, openSettings } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 import { useSidebarStageBackdropVariant } from "./SidebarStageBackdrop";
 import {
@@ -317,8 +321,7 @@ function registerAppShellCommands(router: AnyRouter, shellElement: Element): () 
     registerWorkspaceFocusCommands(router),
     registerPullRequestsEscapeCommand(router),
     registerMenuAction("open-settings", () => {
-      if (!/^\/settings(\/|$)/.test(router.state.location.pathname))
-        void router.navigate({ to: "/settings" });
+      void openSettings(router);
     }),
   ];
   return () => {
@@ -333,7 +336,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   // Wrapped fills the window under the dialogs, where this control would sit on top of it.
   const wrappedOpen = useLocation({ select: (location) => location.pathname === "/wrapped" });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const { toggleSidebar } = useSidebar();
+  const { isMobile, setOpen, setOpenMobile, toggleSidebar } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
@@ -389,6 +392,36 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
       unsubscribe?.();
     };
   }, [keybindings, router, showSidebar, toggleSidebar, usagePageOpen]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers thread search for shortcuts and palette actions while the sidebar exists
+  useEffect(() => {
+    if (!showSidebar) return;
+    const canFocusSearch = () => !document.querySelector("[data-app-modal]");
+    const focusSearch = () => {
+      if (!canFocusSearch()) return;
+      if (isMobile) setOpenMobile(true);
+      else setOpen(true);
+      requestWorkspaceFocus({ area: "sidebar", selector: "[data-thread-search-input]" });
+    };
+    const unregisterShortcut = registerCommands(
+      {
+        "thread.focusSearch": (event) => {
+          event.preventDefault();
+          focusSearch();
+        },
+      },
+      {
+        when: (event) =>
+          !isKeybindingCaptureTarget(event) && !isCommandPaletteOpen() && canFocusSearch(),
+        context: () => ({ ...readRoutePanelsOpen(router), usagePageOpen }),
+      },
+    );
+    const unregisterMenuAction = registerMenuAction("thread.focusSearch", focusSearch);
+    return () => {
+      unregisterShortcut();
+      unregisterMenuAction();
+    };
+  }, [isMobile, router, setOpen, setOpenMobile, showSidebar, usagePageOpen]);
 
   // The control lives as long as the shell, so it carries the shell's commands. Created
   // once so re-renders never re-register them.

@@ -4,6 +4,7 @@ import type {
   OrchestrationMessageContext,
 } from "@t3tools/contracts/composerContext";
 import {
+  guestBrowserCanSendDirectly,
   GUEST_PENDING_ATTACHMENT_BYTES_LIMIT,
   GUEST_PENDING_MESSAGE_LIMIT,
   GUEST_RESOLVED_MESSAGE_LIMIT,
@@ -39,6 +40,17 @@ export const GUEST_FAILURE = {
 
 const isExpired = (share: ThreadGuestShare, now: DateTime.Utc) =>
   DateTime.toEpochMillis(now) >= Date.parse(share.expiresAt);
+
+export function isDirectGuestSubmission(
+  command: Extract<GuestShareCommand, { readonly type: "thread.guest-message.submit" }>,
+  share: ThreadGuestShare | null | undefined,
+) {
+  return (
+    share?.id === command.shareId &&
+    !command.attachments?.length &&
+    guestBrowserCanSendDirectly(share, command.participant)
+  );
+}
 
 const pendingAttachments = (share: ThreadGuestShare | null) =>
   share?.messages.flatMap((message) =>
@@ -129,6 +141,8 @@ export function decideGuestShareCommand(input: {
         createdAt: DateTime.formatIso(now),
         expiresAt: command.expiresAt,
         guestName: null,
+        ...(command.viewOnly ? { viewOnly: command.viewOnly } : {}),
+        ...(command.reusable ? { reusable: command.reusable, trustedBrowser: null } : {}),
         messages: [],
       });
     }
@@ -146,7 +160,9 @@ export function decideGuestShareCommand(input: {
       ) {
         return Result.fail(GUEST_FAILURE.inactive);
       }
-      if (share.guestName !== null) return Result.fail(GUEST_FAILURE.used);
+      if (share.viewOnly || share.reusable || share.guestName !== null) {
+        return Result.fail(GUEST_FAILURE.used);
+      }
       return withShare({ ...share, guestName: command.guestName });
     }
     case "thread.guest-message.submit": {
@@ -155,14 +171,17 @@ export function decideGuestShareCommand(input: {
         thread.deletedAt !== null ||
         share === null ||
         share.id !== command.shareId ||
-        share.guestName === null ||
+        share.viewOnly ||
+        thread.archivedAt !== null ||
+        (share.reusable ? command.participant === undefined : share.guestName === null) ||
         isExpired(share, now)
       ) {
         return Result.fail(GUEST_FAILURE.inactive);
       }
       if (
+        !isDirectGuestSubmission(command, share) &&
         share.messages.filter((message) => message.status === "pending").length >=
-        GUEST_PENDING_MESSAGE_LIMIT
+          GUEST_PENDING_MESSAGE_LIMIT
       ) {
         return Result.fail(GUEST_FAILURE.busy);
       }
@@ -183,6 +202,7 @@ export function decideGuestShareCommand(input: {
             text: command.text,
             status: "pending",
             submittedAt: DateTime.formatIso(now),
+            ...(command.participant === undefined ? {} : { participant: command.participant }),
             ...(attachments.length === 0 ? {} : { attachments }),
           },
         ]),
@@ -219,6 +239,8 @@ export function decideGuestMessageSend(input: {
   readonly thread: OrchestrationV2AppThread;
   readonly guestMessageId: GuestMessageId;
   readonly now: DateTime.Utc;
+  readonly trustBrowser?: boolean;
+  readonly direct?: boolean;
 }): Result.Result<
   {
     readonly thread: OrchestrationV2AppThread;
@@ -230,11 +252,33 @@ export function decideGuestMessageSend(input: {
   const share = input.thread.guestShare ?? null;
   if (share === null) return Result.fail("This thread has no guest link.");
   const message = share.messages.find((candidate) => candidate.id === input.guestMessageId);
-  const name = share.guestName ?? "Guest";
+  const participant = message?.participant;
+  if (
+    input.trustBrowser &&
+    (!share.reusable ||
+      share.viewOnly ||
+      participant === undefined ||
+      input.thread.archivedAt !== null ||
+      isExpired(share, input.now) ||
+      share.trustedBrowser === undefined ||
+      (share.trustedBrowser !== null && !guestBrowserCanSendDirectly(share, participant)))
+  ) {
+    return Result.fail("This guest browser cannot be trusted for this link.");
+  }
+  const name = message?.participant?.name ?? share.guestName ?? "Guest";
   const guestText = message?.text ?? "";
   return Result.map(resolveMessage(share, input.guestMessageId, "sent"), (next) => ({
-    thread: { ...input.thread, guestShare: next, updatedAt: input.now },
-    text: `Message from guest ${name}, sent by the owner:\n\n${guestText}`,
+    thread: {
+      ...input.thread,
+      guestShare:
+        input.trustBrowser && participant !== undefined
+          ? { ...next, trustedBrowser: participant }
+          : next,
+      updatedAt: input.now,
+    },
+    text: input.direct
+      ? `Message from guest ${name}, sent directly with the owner's permission:\n\n${guestText}`
+      : `Message from guest ${name}, sent by the owner:\n\n${guestText}`,
     guest: { guestMessageId: input.guestMessageId, name, text: guestText, shareId: share.id },
   }));
 }

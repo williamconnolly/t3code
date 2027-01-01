@@ -6,11 +6,21 @@ In **Settings → Appearance** choose light, dark or system mode and a theme for
 - Enable **Render math** for LaTeX in replies and Markdown previews. Escape literal dollar signs with `\$`.
 - Set **Panel animations** to zero for instant transitions.
 
+## Chat trace detail
+
+On web and desktop, choose **Chat trace detail → Expanded** in **Settings → Appearance** to
+open activity folds, command/tool groups, and their available details automatically, including
+in existing threads. **Compact** keeps the usual collapsed defaults. Manual open and closed
+choices take precedence while you browse threads; reloading resets those choices. The preference
+is saved on this device or browser and applies to local and remote conversations. It shows only
+detail the provider has supplied and does not change the provider's reasoning effort.
+
 ## Custom themes
 
 On web and desktop, choose **Create theme** in **Settings → Appearance** to edit a palette, import a T3 Code or VS Code theme, or export your theme as JSON. An imported VS Code theme also colors code with its syntax colors.
 
 On mobile, choose **Add theme** in **Settings → Appearance** to create a theme, or to add a T3 Code or VS Code theme from a file or copied JSON. It stays on that device. Custom CSS and syntax colors do not apply on mobile.
+Turn on **Advanced** in the theme editor and find **Local machine label** and **Remote machine label** under **Context**. These fields color the machine names and icons in the thread sidebar. Threads from other machines share the remote color.
 
 ### Custom CSS
 
