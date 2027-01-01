@@ -10,6 +10,7 @@ import {
   buildThreadListItems,
   canLeadThreadList,
   buildThreadListRowItems,
+  splitWorkingPanel,
   getThreadListOrderedSection,
   resolveOlderSettledScopes,
   THREAD_LIST_SETTLED_INITIAL_COUNT,
@@ -170,6 +171,7 @@ import { reviewPrompt } from "../appStore/reviewPrompt.ts";
 import { HostPressurePill } from "./HostPressurePill.tsx";
 import * as Actions from "./threadListActions.ts";
 import { ThreadListSelectionBar } from "./ThreadListSelectionBar.tsx";
+import { WorkingPanel } from "./WorkingPanel.tsx";
 import { ThreadSearchRecents } from "./ThreadSearchRecents.tsx";
 import {
   openAppLink,
@@ -330,11 +332,12 @@ function measureChatRows(
   viewport: number,
   setGap: (height: number) => void,
 ) {
+  let panelView: ViewRef | null = null;
   const views = new Map<string, ViewRef>();
   let frame: number | undefined;
   function measure() {
     frame = undefined;
-    let remaining = viewport;
+    let remaining = viewport - (panelView?.getFrame().height ?? 0);
     for (let i = 0; i < rows.itemCount; i++) {
       const item = rows.getItem(i);
       if (item.type === "shelfGap") continue;
@@ -388,7 +391,11 @@ function measureChatRows(
       frame = undefined;
     };
   }
-  return { renderers, subscribe };
+  function measurePanel(view: ViewRef | null) {
+    panelView = view;
+    schedule();
+  }
+  return { renderers, subscribe, measurePanel };
 }
 
 const sameThreadRow = (left: { data: ThreadRowData }, right: { data: ThreadRowData }) =>
@@ -1086,26 +1093,32 @@ function ChatsContent() {
     );
   }, [allPendingTasks, environmentFilter, projectRefs, searchQuery]);
   const snoozeLabelNow = `${now.slice(0, 16)}:00.000Z`;
-  const items = useMemo(
+  const {
+    panel,
+    list: items,
+    ordered,
+  } = useMemo(
     () =>
-      buildThreadListRowItems({
-        items: layout.items,
-        pendingTasks,
-        projectFolders: layout.projectFolders,
-        workingCount: layout.workingCount,
-        workingShelfExpanded,
-        workingShelfHeaderIndex: layout.workingShelfHeaderIndex,
-        snoozedCount: layout.snoozedCount,
-        snoozedShelfExpanded,
-        snoozedShelfHeaderIndex: layout.snoozedShelfHeaderIndex,
-        settledCount: layout.settledCount,
-        settledShelfExpanded,
-        settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
-        snoozeLabelNow,
-        moveAvailability,
-        groupHeadings: layout.groupHeadings,
-        resolve: m,
-      }),
+      splitWorkingPanel(
+        buildThreadListRowItems({
+          items: layout.items,
+          pendingTasks,
+          projectFolders: layout.projectFolders,
+          workingCount: layout.workingCount,
+          workingShelfExpanded,
+          workingShelfHeaderIndex: layout.workingShelfHeaderIndex,
+          snoozedCount: layout.snoozedCount,
+          snoozedShelfExpanded,
+          snoozedShelfHeaderIndex: layout.snoozedShelfHeaderIndex,
+          settledCount: layout.settledCount,
+          settledShelfExpanded,
+          settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
+          snoozeLabelNow,
+          moveAvailability,
+          groupHeadings: layout.groupHeadings,
+          resolve: m,
+        }),
+      ),
     [
       layout,
       pendingTasks,
@@ -1118,8 +1131,8 @@ function ChatsContent() {
     ],
   );
   const jumpRows = useMemo(
-    () => items.filter((entry) => entry.type === "list-thread" || entry.type === "list-pending"),
-    [items],
+    () => ordered.filter((entry) => entry.type === "list-thread" || entry.type === "list-pending"),
+    [ordered],
   );
   // A new hold can freeze a different order while scrolling delays the native row update.
   const submittedJumpOrder = useRef<ReadonlyArray<string> | null>(null);
@@ -1141,8 +1154,8 @@ function ChatsContent() {
   );
 
   const visibleThreads = useMemo(
-    () => items.flatMap((item) => (item.type === "list-thread" ? [item.item.thread] : [])),
-    [items],
+    () => ordered.flatMap((item) => (item.type === "list-thread" ? [item.item.thread] : [])),
+    [ordered],
   );
   const visibleKeys = useMemo(() => visibleThreads.map(threadSelectionKey), [visibleThreads]);
   const visibleKeySet = useMemo(() => new Set(visibleKeys), [visibleKeys]);
@@ -1450,13 +1463,12 @@ function ChatsContent() {
 
   const [rows] = useState(() => new ListDataSource<Rows>({ isContentEqualByType: rowContent }));
   const [noticeClearance, setNoticeClearance] = useState(0);
-  // Only subscribe to the top safe area on iOS when rows could fit in one screen (shelf gap),
-  // avoiding re-renders at cold launch and on every navigation-bar collapse frame while scrolling.
+  // The panel clears the iOS navigation bar. Without it only short lists need the inset for spacing.
   const mightFitShelves =
     items.length * SHELF_MIN_HEIGHT < height &&
-    (layout.workingCount > 0 || layout.snoozedCount > 0 || layout.settledCount > 0);
+    (layout.snoozedCount > 0 || layout.settledCount > 0);
   const topInset = useSafeArea(
-    ...(Platform.OS === "ios" && mightFitShelves ? ["top" as const] : []),
+    ...(Platform.OS === "ios" && (mightFitShelves || panel !== null) ? ["top" as const] : []),
   ).top;
   const bottomInset = useBottomInset();
   const listBottomPadding = useListBottomPadding(LIST_END_GAP, noticeClearance);
@@ -1529,7 +1541,7 @@ function ChatsContent() {
           ]
         : [];
     const listRows: ListItem<Rows>[] = [];
-    let includesThread = false;
+    let includesThread = panel !== null && panel.threads.length > 0;
     for (const entry of items) {
       if (entry.type === "list-thread") {
         includesThread = true;
@@ -1639,7 +1651,7 @@ function ChatsContent() {
         });
       }
     }
-    if (listRows.length === 0)
+    if (listRows.length === 0 && !panel)
       listRows.push({
         type: "empty",
         key: "empty",
@@ -1693,6 +1705,7 @@ function ChatsContent() {
     rowChipsKey,
     rowChips,
     gap,
+    panel,
     items,
     jumpHintByKey,
     contextFor,
@@ -1915,6 +1928,33 @@ function ChatsContent() {
           : {})}
         railCompose
       />
+      {panel ? (
+        <View
+          ref={spacing ? (view) => spacing.measurePanel(view) : undefined}
+          layout={{
+            paddingLeft: horizontalInsets.left,
+            paddingRight: horizontalInsets.right,
+            marginTop: Platform.OS === "ios" ? topInset : 0,
+          }}
+        >
+          <WorkingPanel
+            count={panel.header.count}
+            expanded={panel.header.expanded}
+            onToggle={() => toggleShelf("working")}
+            sidebarPane={inSidebar}
+            maxHeight={height * 0.4}
+          >
+            {panel.threads.map((entry) => (
+              <ThreadListRow
+                key={entry.key}
+                item={entry}
+                context={contextFor(entry)}
+                jumpHint={jumpHintByKey?.get(entry.key)}
+              />
+            ))}
+          </WorkingPanel>
+        </View>
+      ) : null}
       {hasAnyThreads ? (
         chatsList
       ) : (

@@ -15,6 +15,7 @@ import {
   DEFAULT_THREAD_SWIPES,
   getThreadListOrderedSection,
   partitionThreadList,
+  splitWorkingPanel,
   resolveThreadGroupHeadingAction,
   resolveThreadSwipeButtons,
   threadGroupHeadingsEqual,
@@ -134,6 +135,44 @@ describe("buildThreadListItems", () => {
         settledOpen!.id,
       ],
     );
+
+    const { panel, list, ordered } = splitWorkingPanel(rows);
+    expect(panel?.header).toMatchObject({ count: 1, expanded: true });
+    expect(panel?.threads).toEqual([rows[3]]);
+    expect(list).toEqual([rows[0], rows[1], rows[4], rows[5]]);
+    expect(ordered).toEqual([rows[3], ...list]);
+    expect(splitWorkingPanel(list).panel).toBeNull();
+  });
+
+  it("keeps only the selected Working thread visible when collapsed and merges search results", () => {
+    const input = {
+      threads: [working!, active!, pinned!],
+      environmentId: null,
+      now: NOW,
+      workingShelfEnabled: true,
+      isWorking: (thread: ThreadListItem["thread"]) => thread.id !== pinned!.id,
+      workingShelfExpanded: false,
+      searchQuery: "",
+    };
+    const split = (layout: ReturnType<typeof buildThreadListItems>) =>
+      splitWorkingPanel(
+        buildThreadListRowItems({ ...layout, pendingTasks: [], workingShelfExpanded: false }),
+      );
+    const closed = split(buildThreadListItems(input));
+    expect(closed.panel).toMatchObject({ header: { count: 2, expanded: false }, threads: [] });
+    expect(closed.list).toHaveLength(1);
+    const selected = split(
+      buildThreadListItems({
+        ...input,
+        selectedThreadKey: `${working!.environmentId}:${working!.id}`,
+      }),
+    );
+    expect(selected.panel?.threads.map((row) => row.item.thread.id)).toEqual([working!.id]);
+    const search = split(buildThreadListItems({ ...input, searchQuery: working!.title }));
+    expect(search.panel).toBeNull();
+    expect(
+      search.list.some((row) => row.type === "list-thread" && row.item.thread.id === working!.id),
+    ).toBe(true);
   });
 
   it("lays out collapsible group headings and shares snooze wake labels", () => {
