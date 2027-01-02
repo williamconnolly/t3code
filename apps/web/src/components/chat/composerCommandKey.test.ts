@@ -69,6 +69,7 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     applyPromptReplacement,
     submitComposer,
     promptSuggestion: null,
+    canSendPromptSuggestion: () => true,
     dismissPromptSuggestion: vi.fn(),
   };
   return {

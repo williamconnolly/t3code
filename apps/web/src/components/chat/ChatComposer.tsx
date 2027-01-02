@@ -3470,6 +3470,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           ...(intent === "next" ? readSendAndNextChord(event) : {}),
         }),
       promptSuggestion: offeredPromptSuggestion,
+      canSendPromptSuggestion: () =>
+        activeThread?.id === routeThreadRef.threadId &&
+        composerDraftTargetKeyRef.current === composerDraftTargetKey &&
+        !submissionBlocked &&
+        !composerSendHeld &&
+        environmentUnavailable === null &&
+        !isEditingQueuedMessage &&
+        countPreparingComposerImages(attachmentTargetKey) === 0 &&
+        pendingApprovals.length === 0 &&
+        incomingPendingUserInputs.length === 0 &&
+        !composerDraftHasUserContent(getComposerDraft(composerDraftTarget)) &&
+        composerEditorRef.current?.readSnapshot().value === "" &&
+        readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
       dismissPromptSuggestion,
     })(key, event, isTaskItem);
   };

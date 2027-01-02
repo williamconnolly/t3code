@@ -97,6 +97,7 @@ export function composerCommandKeyHandler(input: {
   ) => void;
   /** Predicted next prompt that Tab or ArrowRight fills into an empty composer; Escape dismisses it. */
   readonly promptSuggestion: string | null;
+  readonly canSendPromptSuggestion: () => boolean;
   readonly dismissPromptSuggestion: () => void;
 }) {
   const {
@@ -327,6 +328,20 @@ export function composerCommandKeyHandler(input: {
       return navigatePromptHistory(key === "ArrowUp" ? "backward" : "forward", event);
     }
     if (submissionIntent) {
+      if (
+        submissionIntent === "next" &&
+        key === "Enter" &&
+        event.metaKey &&
+        !event.ctrlKey &&
+        !event.shiftKey &&
+        !event.altKey &&
+        acceptedSuggestion !== null &&
+        !menuIsActive &&
+        input.canSendPromptSuggestion()
+      ) {
+        // Tab writes the live draft synchronously. Keep dispatch and navigation on the usual path.
+        if (!applyPromptReplacement(0, 0, acceptedSuggestion)) return true;
+      }
       submitComposer(
         undefined,
         resolveComposerDispatchMode({
