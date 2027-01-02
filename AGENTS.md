@@ -67,6 +67,12 @@ Use your judgment on defaults. If the developer's request conflicts with a rule 
 - [Dev setup, ports and auth](docs/operations/00_development.md). Keep browser dev single-origin for remote users. Leave `VITE_HTTP_URL` and `VITE_WS_URL` unset.
 - To share, run `vp run dev --share --home-dir .t3` from the repo root and give the user the full `pairingUrl:` unopened. Never consume their link or configure `tailscale serve` manually. Mint a replacement with `node apps/server/src/bin.ts pair --base-dir .t3` from the same root.
 
+## Personal Nitro updates
+
+When a change affects Will’s Nitro app, carry it through private delivery unless he limits the scope. Coordinate with active build threads and preserve each platform’s latest private fixes. After checks pass, send iOS builds to the Personal Auto Updates group via internal TestFlight and install the signed Android APK on the connected Galaxy Fold, preserving app data. These private updates have standing approval. Public releases and wider distribution still require permission.
+
+Verify the revision in each build and confirm availability, installation, and on-device testing separately. If a device is unavailable, finish delivery where possible, link the build, and say exactly what remains.
+
 ## Hit every surface
 
 The most common defect here is fixing only the path you tested.
