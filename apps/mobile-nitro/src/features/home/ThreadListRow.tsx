@@ -148,15 +148,15 @@ const SIDEBAR_CARD_CONTAINER_LAYOUT = {
   paddingLeft: 12,
   paddingRight: 12,
 };
-const GROUP_ROW_MIN_HEIGHT = Platform.OS === "android" ? 48 : 44;
+const ROW_TOUCH_HEIGHT = Platform.OS === "android" ? 48 : 44;
 const GROUP_CARD_CONTAINER_LAYOUT = {
   ...CARD_CONTAINER_LAYOUT,
-  minHeight: GROUP_ROW_MIN_HEIGHT,
+  minHeight: ROW_TOUCH_HEIGHT,
   justifyContent: "center" as const,
 };
 const SIDEBAR_GROUP_CARD_CONTAINER_LAYOUT = {
   ...SIDEBAR_CARD_CONTAINER_LAYOUT,
-  minHeight: GROUP_ROW_MIN_HEIGHT,
+  minHeight: ROW_TOUCH_HEIGHT,
   justifyContent: "center" as const,
 };
 const GROUP_CONTENT_LAYOUT = { paddingLeft: TITLE_INSET } as const;
@@ -207,6 +207,11 @@ const SIDEBAR_SLIM_CONTAINER_LAYOUT = {
   ...SLIM_CONTAINER_LAYOUT,
   paddingLeft: 10.5,
   paddingRight: 10.5,
+};
+const WORKING_ROW_LAYOUT = { ...SLIM_CONTAINER_LAYOUT, minHeight: ROW_TOUCH_HEIGHT };
+const SIDEBAR_WORKING_ROW_LAYOUT = {
+  ...SIDEBAR_SLIM_CONTAINER_LAYOUT,
+  minHeight: ROW_TOUCH_HEIGHT,
 };
 const FOLDER_ROW_LAYOUT = {
   ...SLIM_CONTAINER_LAYOUT,
@@ -1759,13 +1764,17 @@ function ThreadListRowView(props: ThreadRowData) {
     ) : (
       <View
         layout={
-          inFolder
+          workingPanel
             ? sidebarPane
-              ? SIDEBAR_FOLDER_ROW_LAYOUT
-              : FOLDER_ROW_LAYOUT
-            : sidebarPane
-              ? SIDEBAR_SLIM_CONTAINER_LAYOUT
-              : SLIM_CONTAINER_LAYOUT
+              ? SIDEBAR_WORKING_ROW_LAYOUT
+              : WORKING_ROW_LAYOUT
+            : inFolder
+              ? sidebarPane
+                ? SIDEBAR_FOLDER_ROW_LAYOUT
+                : FOLDER_ROW_LAYOUT
+              : sidebarPane
+                ? SIDEBAR_SLIM_CONTAINER_LAYOUT
+                : SLIM_CONTAINER_LAYOUT
         }
         style={syncStyle}
       >
