@@ -72,6 +72,15 @@ Each minute and on clean shutdown, the server appends one aggregate to `debug/hi
 
 Subagents and background shells only exist on ACP v2. To see them, add another local ACP agent in Settings → Providers with command `node` and arguments `apps/server/scripts/dev-replay-agent.ts --acp-v2` (absolute path), then pick its `Subagents` or `Background shell` model.
 
+### Trail Lab
+
+Run `vp run trail-lab` in the checkout you want to test. Wait for `[Trail Lab] Atlas ready`. The first launch creates a dedicated home at `~/.t3/trail-lab` with its own environment ID, database, settings and pairing records. Every checkout on the same machine reuses it. Run one copy at a time. Stop it with Ctrl+C before switching checkouts. The launcher never imports your live database.
+
+- **Web and desktop** — use the web URL printed by the dev runner (normally `http://127.0.0.1:21433`). For desktop, use **View → Use Custom Frontend…** in a development window. Verify that the connected environment says **Trail Lab** before testing.
+- **Mobile** — follow the [mobile testing workflow](../../.agents/skills/test-t3-mobile/SKILL.md) using the running lab, its home and backend port `29473`. For USB Android, forward that port with `adb -s DEVICE reverse --no-rebind tcp:29473 tcp:29473` and use `http://127.0.0.1:29473` as the pairing base URL. Remove only your own forward when done. Keep pairing URLs private. A saved connection to the old temporary lab needs a new pairing.
+- **Working threads** — Atlas has eight numbered single-line titles, including one long enough to truncate, and three completed examples. Check both scroll limits, collapse and reopen the panel, then open a row. On a foldable, repeat on both displays. Replay runs locally without a paid model. Stop a turn in the app to test a shrinking list.
+- **Restore activity** — run `vp run trail-lab seed` in a second terminal after startup. It reuses matching threads, resumes stopped examples and creates missing ones. Keep the fixture titles and Replay models intact. Use separate threads for experiments. The server runs only while the launcher is open.
+
 ### Reusable dev credential
 
 Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which `t3.json` links into worktrees):

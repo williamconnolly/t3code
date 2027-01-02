@@ -26,18 +26,18 @@ const layer = Layer.mergeAll(
 
 const decodeSettings = Schema.decodeEffect(AcpRegistryDriver.configSchema);
 
-const openReplayV2 = Effect.fn("openReplayV2")(function* (scenario: string) {
+const openReplay = Effect.fn("openReplay")(function* (scenario: string, v2 = true) {
   const path = yield* Path.Path;
   const cwd = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped({
     prefix: "t3-dev-replay-",
   });
-  const instanceId = ProviderInstanceId.make("devReplayV2");
+  const instanceId = ProviderInstanceId.make(v2 ? "devReplayV2" : "devReplay");
   const settings = yield* decodeSettings({
     source: "local",
     commandPath: process.execPath,
     commandArgs: [
       yield* path.fromFileUrl(new URL("./dev-replay-agent.ts", import.meta.url)),
-      "--acp-v2",
+      ...(v2 ? ["--acp-v2"] : []),
     ],
   });
   const adapter = yield* makeAcpRegistryAdapter({
@@ -57,10 +57,20 @@ const openReplayV2 = Effect.fn("openReplayV2")(function* (scenario: string) {
   return { harness, thread: yield* harness.ensureThread() };
 });
 
-describe("dev-replay-agent --acp-v2", () => {
+describe("dev-replay-agent", () => {
+  it.live("lets a tester stop a Trail Lab turn", () =>
+    Effect.gen(function* () {
+      const { harness, thread } = yield* openReplay("trail-lab", false);
+      const turn = yield* thread.startTurn("Review the trail map");
+      yield* harness.awaitEventOf("turn_item.updated");
+      yield* turn.interrupt();
+      assert.include(["interrupted", "cancelled"], (yield* turn.awaitTerminal()).status);
+    }).pipe(Effect.scoped, Effect.provide(layer)),
+  );
+
   it.live("shows subagents, one of them outliving the turn", () =>
     Effect.gen(function* () {
-      const { harness, thread } = yield* openReplayV2("subagents");
+      const { harness, thread } = yield* openReplay("subagents");
       assert.equal((yield* thread.turn("Split the review")).terminal.status, "completed");
       const statuses = harness.subagents().map((subagent) => subagent.status);
       assert.lengthOf(statuses, 5);
@@ -73,7 +83,7 @@ describe("dev-replay-agent --acp-v2", () => {
 
   it.live("leaves a background shell pending after the turn until it exits", () =>
     Effect.gen(function* () {
-      const { harness, thread } = yield* openReplayV2("background-shell");
+      const { harness, thread } = yield* openReplay("background-shell");
       assert.equal((yield* thread.turn("Start the dev server")).terminal.status, "completed");
       const pending = yield* harness.awaitEventOf(
         "provider_thread.updated",

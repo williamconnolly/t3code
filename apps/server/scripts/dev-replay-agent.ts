@@ -73,6 +73,11 @@ export const SCENARIOS = [
     name: "Command output",
     file: "./dev-replay/command_output_transcript.ndjson",
   },
+  {
+    id: "trail-lab",
+    name: "Trail Lab (runs until stopped)",
+    file: `${FIXTURES}/todo_list/registry_transcript.ndjson`,
+  },
   // scripts/metrics/web/client-metrics.ts: a heavy timeline that seeds fast, and a turn that streams for minutes.
   { id: "bench-heavy", name: "Heavy turn", file: "./dev-replay/bench_heavy_transcript.ndjson" },
   { id: "bench-stream", name: "Long stream", file: "./dev-replay/bench_stream_transcript.ndjson" },
@@ -436,6 +441,11 @@ function runAgent(): void {
         try {
           if (turn !== undefined) {
             ended = await playTurn(sessionId, turn.frames, controller.signal, live);
+            if (session.model === "trail-lab" && !controller.signal.aborted && !ended) {
+              await new Promise<void>((resolve) => {
+                controller.signal.addEventListener("abort", () => resolve(), { once: true });
+              });
+            }
           }
         } finally {
           session.cancel = undefined;

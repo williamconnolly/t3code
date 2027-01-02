@@ -64,6 +64,7 @@ Use your judgment on defaults. If the developer's request conflicts with a rule 
 ## Working locally
 
 - Wait while `.t3/setup-running` names a live PID. Never race installs. Check `.t3/setup-failed` for errors. If no `.t3/setup-*` marker exists, run `vp i`. Put extra worktrees next to this one and remove them when done.
+- For repeatable UI tests with synthetic activity across web, desktop, iOS, or Android, use [Trail Lab](docs/operations/00_development.md#trail-lab) from the checkout under test. Run `vp run trail-lab` and verify Atlas has eight working and three completed Replay threads. Keep real conversations and credentials out of the lab. Stop your runner after testing and preserve its home and saved pairings.
 - [Dev setup, ports and auth](docs/operations/00_development.md). Keep browser dev single-origin for remote users. Leave `VITE_HTTP_URL` and `VITE_WS_URL` unset.
 - To share, run `vp run dev --share --home-dir .t3` from the repo root and give the user the full `pairingUrl:` unopened. Never consume their link or configure `tailscale serve` manually. Mint a replacement with `node apps/server/src/bin.ts pair --base-dir .t3` from the same root.
 
