@@ -6,6 +6,29 @@ import type {
   OrchestrationV2UserMessageInputIntent,
 } from "@t3tools/contracts/orchestrationV2";
 
+// Well above any real marker, so a long reply is never trimmed or matched on each snapshot.
+const BROWSER_COMPLETE_MAX_LENGTH = 1_000;
+const BROWSER_COMPLETE_START = '::browser-complete{title="';
+const BROWSER_COMPLETE_PATTERN = /^::browser-complete\{title="(?:[^"\\\n]|\\.)*"\}$/;
+const PARTIAL_BROWSER_COMPLETE_PATTERN =
+  /^::browser-complete\{title="(?:[^"\\\n]|\\.)*(?:"\}?|\\)?$/;
+
+// OpenAI's Computer Use plugin has agents send this as a whole message after each stretch of
+// work. It signals the client that the activity ended and is not part of the reply.
+export function isBrowserComplete({
+  text,
+  streaming,
+}: {
+  readonly text: string;
+  readonly streaming: boolean;
+}): boolean {
+  if (text.length > BROWSER_COMPLETE_MAX_LENGTH) return false;
+  const line = text.trim();
+  if (!streaming) return BROWSER_COMPLETE_PATTERN.test(line);
+  if (line === "") return false;
+  return BROWSER_COMPLETE_START.startsWith(line) || PARTIAL_BROWSER_COMPLETE_PATTERN.test(line);
+}
+
 export function withPreviousProviderTurnUsage(
   turns: ReadonlyArray<OrchestrationV2ProviderTurn>,
   next: OrchestrationV2ProviderTurn,

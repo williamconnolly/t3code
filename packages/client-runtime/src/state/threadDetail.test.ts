@@ -297,6 +297,12 @@ describe("timelineVisibleTurnItemsAtom", () => {
     push("\u00a0\ufeff");
     expect(registry.get(timelineAtom)).toBe(blank);
 
+    push("::browser-complete");
+    const marker = registry.get(timelineAtom);
+    push("::browser-complete is a directive");
+    expect(registry.get(timelineAtom)).not.toBe(marker);
+    push("");
+
     push("\nHi");
     expect(registry.get(timelineAtom)[0]?.item).toMatchObject({ text: "\nHi" });
     registry.dispose();

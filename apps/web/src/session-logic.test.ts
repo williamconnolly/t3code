@@ -1050,6 +1050,25 @@ describe("native provider presentation in the v2 timeline", () => {
     item,
   });
 
+  it("omits standalone Computer Use markers received from older servers", () => {
+    const marker = '::browser-complete{title="Restored Raycast script commands"}';
+    const reply = (text: string) =>
+      visible({
+        ...base,
+        type: "assistant_message",
+        messageId: MessageId.make("reply"),
+        text,
+        streaming: false,
+      });
+    const entries = (text: string) =>
+      deriveTimelineEntriesFromVisibleTurnItems({
+        visibleTurnItems: [reply(text)],
+        optimisticMessages: [],
+      });
+    expect(entries(marker)).toEqual([]);
+    expect(entries(`Example: ${marker}`)).toHaveLength(1);
+  });
+
   it("keeps async answers in the question row, including incrementally appended replies", () => {
     const requestId = RuntimeRequestId.make("question");
     const question: OrchestrationV2TurnItem = {
@@ -1318,6 +1337,17 @@ describe("HTML renders in the timeline", () => {
 });
 
 describe("incremental v2 timeline entries", () => {
+  it("restores a streamed reply when it stops matching a Computer Use marker", () => {
+    const input = (text: string) => ({
+      visibleTurnItems: makeStreamingTimelineFixture(text).visibleTurnItems.slice(-1),
+      optimisticMessages: [],
+    });
+    const held = deriveTimelineEntriesFromVisibleTurnItemsWithState(input("::browser-complete"));
+    expect(held.entries).toEqual([]);
+    const next = input("::browser-complete is a directive");
+    expect(deriveTimelineEntriesFromVisibleTurnItemsWithState(next, held).entries).toHaveLength(1);
+  });
+
   it("retains history and attachment previews through decoded streaming updates", () => {
     const fixture = makeStreamingTimelineFixture("Partial");
     const attachment = {

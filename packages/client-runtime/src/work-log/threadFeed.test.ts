@@ -856,6 +856,15 @@ function assistantMessage(updatedAt = "2026-06-20T00:00:03.000Z") {
 }
 
 describe("buildThreadFeed", () => {
+  it("keeps user examples but hides standalone Computer Use replies", () => {
+    const text = '::browser-complete{title="Checked Pasta desktop availability"}';
+    const feed = buildThreadFeed([
+      projected({ ...userMessage(), text }, 0),
+      projected({ ...assistantMessage(), text }, 1),
+    ]);
+    expect(feed).toMatchObject([{ type: "message", message: { role: "user", text } }]);
+  });
+
   it("hides a withdrawn reply after its replacement completes", () => {
     const reply = assistantMessage();
     const withdrawn: OrchestrationV2TurnItem = {
