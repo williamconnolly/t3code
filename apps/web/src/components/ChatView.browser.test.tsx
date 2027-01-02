@@ -50,6 +50,7 @@ import { cdp, commands, page, userEvent } from "vite-plus/test/browser";
 // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
 // takes 6-11s; importing it here keeps that out of the test's timeout.
 import "~/components/ChatView";
+import { registerAdvanceToNextThread } from "~/advanceToNextThread";
 import { deriveTimelineWorking } from "~/components/ChatView.logic";
 import { environmentCatalog } from "~/connection/catalog";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
@@ -1254,6 +1255,46 @@ it("accepts a suggested prompt when clicking the Tab hint", async () => {
   await expect.element(editor).toHaveFocus();
   await expect.element(editor).toHaveTextContent("Run the checks");
 });
+
+it.each([true, false])(
+  "Cmd+Enter sends the visible suggestion once and advances only on success (%s)",
+  async (success) => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const thread = threadWithHistory("thread-suggestion-send", 1);
+    using _environment = installFakeEnvironment([thread], {
+      settings: { promptSuggestionsEnabled: true },
+      acceptCommands: true,
+      holdCommand: (command) => !success && command.type === "message.dispatch",
+    });
+    using _suggestion = answerRpc(ORCHESTRATION_V2_WS_METHODS.subscribePromptSuggestion, () =>
+      Stream.make({ runId: thread.runs[0]!.id, text: "Run the checks" }).pipe(
+        Stream.concat(Stream.never),
+      ),
+    );
+    await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+    await expect.element(page.getByRole("button", { name: "Use suggested prompt" })).toBeVisible();
+    const advance = vi.fn();
+    using _planner = { [Symbol.dispose]: registerAdvanceToNextThread(() => advance) };
+    const editor = page.getByTestId("composer-editor");
+    await userEvent.click(editor);
+    await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+    const sends = () =>
+      dispatchedCommands().filter((command) => command.type === "message.dispatch");
+    await vi.waitFor(() =>
+      expect(sends()).toEqual([
+        expect.objectContaining({ text: "Run the checks", threadId: thread.id }),
+      ]),
+    );
+    if (success) {
+      await vi.waitFor(() => expect(advance).toHaveBeenCalledTimes(1));
+    } else {
+      await rejectPendingCommand("Suggestion rejected");
+      await expect.element(editor).toHaveTextContent("Run the checks");
+      expect(advance).not.toHaveBeenCalled();
+    }
+    expect(sends()).toHaveLength(1);
+  },
+);
 
 it("shows and accepts a suggested prompt on touch-only iPad and collapsed phone composers", async () => {
   const viewport = { width: window.innerWidth, height: window.innerHeight };

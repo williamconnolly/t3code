@@ -761,12 +761,15 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
 
   private func hintedPlaceholder(_ placeholder: String, hint: String) -> NSAttributedString {
     var attributes = baseAttributes()
+    // Let the last line grow with the attachment instead of drawing over the preceding line.
+    (attributes[.paragraphStyle] as? NSMutableParagraphStyle)?.maximumLineHeight = 0
     attributes[.foregroundColor] = placeholderColor
     let text = NSMutableAttributedString(string: placeholder, attributes: attributes)
     text.append(NSAttributedString(string: "\u{2002}", attributes: attributes))
     let pill = NSMutableAttributedString(
       attributedString: composerHintPill(hint, font: placeholderLabel.font, color: placeholderColor))
     pill.addAttributes(attributes, range: NSRange(location: 0, length: pill.length))
+    pill.removeAttribute(.baselineOffset, range: NSRange(location: 0, length: pill.length))
     text.append(pill)
     return text
   }
@@ -1272,7 +1275,9 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
     // The outlined hint is the last attachment. Only its line should intercept taps.
     let storage = NSTextStorage(attributedString: text)
     let layout = NSLayoutManager()
-    let container = NSTextContainer(size: placeholderLabel.bounds.size)
+    // TextKit can round the attachment line taller than UILabel. Use the same line limit.
+    let container = NSTextContainer(
+      size: CGSize(width: placeholderLabel.bounds.width, height: .greatestFiniteMagnitude))
     container.lineFragmentPadding = 0
     container.maximumNumberOfLines = placeholderLabel.numberOfLines
     container.lineBreakMode = placeholderLabel.lineBreakMode
@@ -1294,7 +1299,11 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
       let top = placeholderLabel.frame.minY + line.minY
       available = CGRect(x: bounds.minX, y: top, width: bounds.width, height: bounds.maxY - top)
     }
-    let target = frame.insetBy(dx: -4, dy: -max(0, (44 - frame.height) / 2)).intersection(available)
+    let height = max(48, frame.height)
+    let target = CGRect(
+      x: frame.minX - 8, y: max(available.minY, frame.midY - height / 2),
+      width: frame.width + 16, height: height
+    ).intersection(available)
     guard !target.isEmpty else { return }
     placeholderButton.frame = target
     placeholderButton.accessibilityLabel = placeholderHint
@@ -1348,9 +1357,9 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
 /// An outlined pill around `text`, like web's keyboard hint, as one unbreakable attachment.
 private func composerHintPill(_ text: String, font: UIFont, color: UIColor) -> NSAttributedString {
   let label = NSAttributedString(
-    string: text, attributes: [.font: font.withSize(round(font.pointSize * 0.8)), .foregroundColor: color])
+    string: text, attributes: [.font: font, .foregroundColor: color])
   let textSize = label.size()
-  let padding = CGSize(width: 7, height: 1)
+  let padding = CGSize(width: 12, height: 3)
   let size = CGSize(
     width: ceil(textSize.width) + 2 * padding.width, height: ceil(textSize.height) + 2 * padding.height)
   let image = UIGraphicsImageRenderer(size: size).image { _ in

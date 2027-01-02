@@ -221,6 +221,7 @@ do {
 do {
   let view = makeEditor("")
   view.setEditable(true)
+  view.setContentInsetVertical(10)
   let suggestion = "Show the remaining changes next"
   view.setPlaceholder(suggestion)
   view.setPlaceholderHint("Send")
@@ -228,10 +229,14 @@ do {
   view.layoutIfNeeded()
   let button = view.subviews.compactMap { $0 as? UIButton }.first!
   check(!button.isHidden && button.accessibilityLabel == "Send", "The suggestion must expose a Send button")
+  check(button.bounds.width >= 64 && button.bounds.height >= 44, "Send needs a generous inline tap target")
   let inlineBottom = button.frame.maxY
   view.frame.size.width = 160
   view.layoutIfNeeded()
   check(!button.isHidden && button.frame.maxY > inlineBottom, "The button must follow the wrapped hint")
+  check(button.frame.width >= 60 && view.bounds.contains(button.frame), "Wrapped Send must fit the editor")
+  let aboveButton = CGPoint(x: button.frame.midX, y: view.editor.textContainerInset.top + 6)
+  check(view.hitTest(aboveButton, with: nil) !== button, "Send must not cover the previous line")
   let promptStart = CGPoint(x: 8, y: view.editor.textContainerInset.top + 6)
   check(view.hitTest(promptStart, with: nil) !== button, "The prompt text must still focus the editor")
   let buttonCenter = CGPoint(x: button.frame.midX, y: button.frame.midY)
