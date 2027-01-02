@@ -16,7 +16,6 @@ export function WorkingPanel(props: {
   const theme = useTheme();
   // Keep both scroll limits aligned with whole rows, even after a fold or rotation.
   const capacity = Math.max(1, Math.floor(props.maxHeight / ROW_TOUCH_HEIGHT));
-  const visibleRows = props.expanded ? Math.min(props.count, capacity) : 0;
   return (
     <>
       <ShelfHeader
@@ -28,7 +27,7 @@ export function WorkingPanel(props: {
       />
       <ScrollView
         contentInsetAdjustmentBehavior="never"
-        layout={{ height: visibleRows * ROW_TOUCH_HEIGHT, flexShrink: 0 }}
+        layout={{ flex: 0, maxHeight: capacity * ROW_TOUCH_HEIGHT }}
       >
         <ScrollViewContent>{props.children}</ScrollViewContent>
       </ScrollView>
