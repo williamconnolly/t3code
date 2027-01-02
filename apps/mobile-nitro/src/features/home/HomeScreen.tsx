@@ -1947,6 +1947,7 @@ function ChatsContent() {
             {panel.threads.map((entry) => (
               <ThreadListRow
                 key={entry.key}
+                workingPanel
                 item={entry}
                 context={contextFor(entry)}
                 jumpHint={jumpHintByKey?.get(entry.key)}
