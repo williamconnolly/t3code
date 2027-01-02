@@ -1,3 +1,4 @@
+import { isBrowserComplete } from "@t3tools/shared/orchestrationV2Timeline";
 import {
   ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE,
   type OrchestrationV2Run,
@@ -19,13 +20,12 @@ export function turnItemIsWorkspacePreparation(item: OrchestrationV2TurnItem): b
   );
 }
 
-/** A reply the provider withdrew after a retry replaced it; it has nothing to show. */
-export function turnItemIsWithdrawnReply(item: OrchestrationV2TurnItem): boolean {
+// Older servers can send Computer Use markers in both live turns and saved history.
+export function turnItemIsHiddenReply(item: OrchestrationV2TurnItem): boolean {
   return (
     item.type === "assistant_message" &&
-    item.status === "cancelled" &&
-    item.text.length === 0 &&
-    !item.attachments?.length
+    !item.attachments?.length &&
+    ((item.status === "cancelled" && item.text.length === 0) || isBrowserComplete(item))
   );
 }
 

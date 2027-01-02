@@ -7,6 +7,7 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { turnItemIsHiddenReply } from "./turnItemPresentation.ts";
 import { runAtomCommand } from "./runtime.ts";
 import type { createThreadEnvironmentAtoms } from "./threadCommands.ts";
 import { sameData, sameDataIgnoring } from "./sameData.ts";
@@ -332,6 +333,7 @@ function sameApartFromStreamedAssistantText(
         after.item.streaming &&
         // An empty message can be absent from the feed until its first visible text.
         isBlankText(before.item.text) === isBlankText(after.item.text) &&
+        turnItemIsHiddenReply(before.item) === turnItemIsHiddenReply(after.item) &&
         sameVisibleTurnItemStructure(before, after)),
   );
 }
@@ -355,6 +357,7 @@ function sameApartFromStreamedTurnText(
         after.item.streaming &&
         // An empty item stays absent or non-expandable until its first visible text.
         isBlankText(before.item.text) === isBlankText(after.item.text) &&
+        turnItemIsHiddenReply(before.item) === turnItemIsHiddenReply(after.item) &&
         sameVisibleTurnItemStructure(before, after)),
   );
 }
