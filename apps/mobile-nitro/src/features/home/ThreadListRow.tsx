@@ -1269,6 +1269,7 @@ function ThreadGroupRail(props: {
 }
 
 export interface ThreadRowData {
+  readonly workingPanel?: boolean;
   readonly item: ThreadListThreadRow;
   readonly context: ThreadRowContext;
   /** The thread jump shortcut, while its modifier is held. */
@@ -1277,6 +1278,7 @@ export interface ThreadRowData {
 
 export function threadRowsEqual(left: ThreadRowData, right: ThreadRowData): boolean {
   return (
+    left.workingPanel === right.workingPanel &&
     left.jumpHint === right.jumpHint &&
     threadListRowsAreEqual(left.item, right.item) &&
     threadRowContextsEqual(left.context, right.context)
@@ -1673,16 +1675,19 @@ function ThreadListRowView(props: ThreadRowData) {
       ? rowStyles.sidebarSelectedTone
       : rowStyles.sidebarTone;
   preloadRowIcons(theme, tone);
-  const inFolder = variant === "folder";
-  const folderCard = inFolder ? threadCardStatus(thread, item.item.wokeAt, context) : null;
+  const workingPanel = props.workingPanel === true;
+  const inFolder = !workingPanel && variant === "folder";
+  const fullCard = !workingPanel && variant === "card";
+  const compactCard =
+    inFolder || workingPanel ? threadCardStatus(thread, item.item.wokeAt, context) : null;
   const syncDimmed =
     context.syncing === true &&
-    (folderCard?.syncDimmed ?? resolveThreadListRowStatus(thread) === "ready");
+    (compactCard?.syncDimmed ?? resolveThreadListRowStatus(thread) === "ready");
   const syncStyle = syncDimmed ? OPACITY_SYNC_STYLE : OPACITY_FULL_STYLE;
   const usesCustomLayout =
-    variant === "card" &&
-    !isDefaultSidebarRowLayout(context.rowLayout, MOBILE_DEFAULT_STORED_LAYOUT);
+    fullCard && !isDefaultSidebarRowLayout(context.rowLayout, MOBILE_DEFAULT_STORED_LAYOUT);
   const showsSlimIssues =
+    !workingPanel &&
     variant !== "card" &&
     firstIssue !== undefined &&
     !context.rowLayout.hidden.some((token) => token.id === "issues");
@@ -1694,7 +1699,7 @@ function ThreadListRowView(props: ThreadRowData) {
     selectionMode &&
     !grouped &&
     project !== null &&
-    (variant === "card"
+    (fullCard
       ? !usesCustomLayout ||
         (["top", "middle", "bottom"] as const).some((line) =>
           context.rowLayout[line].some((token) => token.id === "projectIcon"),
@@ -1705,7 +1710,7 @@ function ThreadListRowView(props: ThreadRowData) {
     ? sidebarPane
       ? SIDEBAR_GROUP_CARD_CONTAINER_LAYOUT
       : GROUP_CARD_CONTAINER_LAYOUT
-    : variant === "card"
+    : fullCard
       ? sidebarPane
         ? SIDEBAR_CARD_CONTAINER_LAYOUT
         : CARD_CONTAINER_LAYOUT
@@ -1792,11 +1797,16 @@ function ThreadListRowView(props: ThreadRowData) {
               fontSize={16}
               lineHeight={TITLE_LINE_HEIGHT}
               color={
-                tone.status ?? (inFolder && !folderCard?.muteTitle ? tone.foreground : tone.muted)
+                tone.status ??
+                (compactCard && !compactCard.muteTitle ? tone.foreground : tone.muted)
               }
               numberOfLines={1}
               iosRenderer="core-text"
-              style={regenerating || folderCard?.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
+              style={
+                regenerating || (inFolder && compactCard?.fade)
+                  ? OPACITY_DIM_STYLE
+                  : OPACITY_FULL_STYLE
+              }
             >
               {thread.title}
             </Text>
@@ -1804,12 +1814,17 @@ function ThreadListRowView(props: ThreadRowData) {
             <HighlightedTitle
               parts={folderTitleParts}
               color={
-                tone.status ?? (inFolder && !folderCard?.muteTitle ? tone.foreground : tone.muted)
+                tone.status ??
+                (compactCard && !compactCard.muteTitle ? tone.foreground : tone.muted)
               }
-              style={regenerating || folderCard?.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE}
+              style={
+                regenerating || (inFolder && compactCard?.fade)
+                  ? OPACITY_DIM_STYLE
+                  : OPACITY_FULL_STYLE
+              }
             />
           )}
-          {context.searchMatch === undefined ? null : (
+          {workingPanel || context.searchMatch === undefined ? null : (
             <SearchMatchExcerpt
               match={context.searchMatch}
               query={context.searchQuery}
@@ -1834,9 +1849,38 @@ function ThreadListRowView(props: ThreadRowData) {
         {item.hasQueuedMessages ? (
           <Icon name="tray.and.arrow.up" size={12} color={tone.muted} />
         ) : null}
-        {folderCard !== null ? (
+        {workingPanel && compactCard ? (
+          props.jumpHint ? null : (
+            <>
+              {(thread.runningSubagentCount ?? 0) > 0 ? (
+                <View layout={ROW_CENTER_LAYOUT}>
+                  <Icon name="robot" size={12} color={tone.tertiary} />
+                  <Text fontSize={13} color={tone.tertiary} layout={MARGIN_LEFT_4_LAYOUT}>
+                    {String(thread.runningSubagentCount)}
+                  </Text>
+                </View>
+              ) : null}
+              {compactCard.entry &&
+              (compactCard.status !== "working" || !compactCard.timerStartedAt) ? (
+                <Icon
+                  name={compactCard.entry.icon}
+                  size={14}
+                  color={tone.status ?? compactCard.entry.color(theme)}
+                />
+              ) : null}
+              <Duration
+                environmentId={thread.environmentId}
+                startedAt={compactCard.timerStartedAt}
+                color={tone.status ?? tone.time}
+              />
+              {context.environmentLabel !== null && context.machine !== undefined ? (
+                <Icon name={MACHINE_SYMBOLS[context.machine]} size={13} color={tone.tertiary} />
+              ) : null}
+            </>
+          )
+        ) : compactCard !== null ? (
           renderStatusControl({
-            card: folderCard,
+            card: compactCard,
             environmentId: thread.environmentId,
             timeLabel: item.timeLabel,
             tone,
@@ -1897,7 +1941,7 @@ function ThreadListRowView(props: ThreadRowData) {
         />
       ) : null}
       {bodyWithSelection}
-      {((variant === "card" && !grouped) || item.item.groupEnd === true) &&
+      {((fullCard && !grouped) || item.item.groupEnd === true) &&
       item.showTrailingDivider &&
       !sidebarPane ? (
         <View layout={DIVIDER_LAYOUT} style={rowStyles.dividerBg} />
@@ -1934,7 +1978,7 @@ function ThreadListRowView(props: ThreadRowData) {
     <SwipeActions
       actions={swipeActionSpecs}
       hasActions={canSwipe}
-      compact={variant !== "card"}
+      compact={!fullCard}
       resetKey={`${thread.environmentId}:${thread.id}:${variant}:${snoozedRow}:${thread.settledAt}:${thread.unsettledAt}:${thread.snoozedUntil}:${thread.pinnedAt}:${canSwipe}:${customButtons?.primary}:${customButtons?.secondary}`}
       background={
         sidebarPane ? theme.drawer : context.selected ? theme.splitSelection : theme.screen
