@@ -149,7 +149,7 @@ const SIDEBAR_CARD_CONTAINER_LAYOUT = {
   paddingLeft: 12,
   paddingRight: 12,
 };
-const ROW_TOUCH_HEIGHT = Platform.OS === "android" ? 48 : 44;
+export const ROW_TOUCH_HEIGHT = Platform.OS === "android" ? 48 : 44;
 const GROUP_CARD_CONTAINER_LAYOUT = {
   ...CARD_CONTAINER_LAYOUT,
   minHeight: ROW_TOUCH_HEIGHT,
@@ -209,11 +209,9 @@ const SIDEBAR_SLIM_CONTAINER_LAYOUT = {
   paddingLeft: 10.5,
   paddingRight: 10.5,
 };
-const WORKING_ROW_LAYOUT = { ...SLIM_CONTAINER_LAYOUT, minHeight: ROW_TOUCH_HEIGHT };
-const SIDEBAR_WORKING_ROW_LAYOUT = {
-  ...SIDEBAR_SLIM_CONTAINER_LAYOUT,
-  minHeight: ROW_TOUCH_HEIGHT,
-};
+const WORKING_ROW_SIZE = { height: ROW_TOUCH_HEIGHT, paddingTop: 0, paddingBottom: 0 };
+const WORKING_ROW_LAYOUT = { ...SLIM_CONTAINER_LAYOUT, ...WORKING_ROW_SIZE };
+const SIDEBAR_WORKING_ROW_LAYOUT = { ...SIDEBAR_SLIM_CONTAINER_LAYOUT, ...WORKING_ROW_SIZE };
 const FOLDER_ROW_LAYOUT = {
   ...SLIM_CONTAINER_LAYOUT,
   minHeight: 38,
